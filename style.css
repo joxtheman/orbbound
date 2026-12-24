@@ -79,7 +79,6 @@ body.touch #touch { display: block; }
 #pad button:last-child { left: calc(max(10px, env(safe-area-inset-left)) + 76px); }
 #pad button { font-size: 22px !important; }
 #touch-jump { right: max(10px, env(safe-area-inset-right)); }
-#touch-recall { right: calc(max(10px, env(safe-area-inset-right)) + 76px); }
 
 @media (orientation: portrait) {
   body.touch #rotate { display: flex; }

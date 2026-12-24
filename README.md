@@ -34,7 +34,7 @@ Then visit http://127.0.0.1:5173. There is nothing to install or build.
 | Mute | M |
 | Menu | Esc |
 
-On a phone, hold it sideways: use the on-screen buttons to move, jump and recall, and drag on the game to aim, then let go to throw.
+On a phone, hold it sideways: use the on-screen buttons to move and jump, drag on the game to aim and let go to throw, then tap the game to call the orb back.
 
 ## Tuning
 

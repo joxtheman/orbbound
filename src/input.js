@@ -28,11 +28,16 @@ const input = (() => {
   });
   canvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // Touch: drag on the game to aim, lift the finger to throw.
+  // Touch: drag on the game to aim, lift the finger to throw. While the orb is
+  // away, touching the game calls it back instead.
   // preventDefault stops the browser from also sending fake mouse events.
   canvasEl.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' || aimFinger !== null) return;
     e.preventDefault();
+    if (orb.state !== 'held') { // this finger only recalls; lifting it won't throw
+      recallPressed = true;
+      return;
+    }
     aimFinger = e.pointerId;
     canvasEl.setPointerCapture(e.pointerId);
     trackMouse(e);
@@ -58,7 +63,6 @@ const input = (() => {
     if (down.has(code)) return;
     if (JUMP.includes(code)) jumpPressed = true;
     if (code === 'KeyR') restartPressed = true;
-    if (code === 'KeyE') recallPressed = true;
     down.add(code);
   }
 
@@ -97,7 +101,6 @@ const input = (() => {
     return e.clientX < middle ? LEFT[0] : RIGHT[0];
   });
   touchButton(document.getElementById('touch-jump'), () => JUMP[0]);
-  touchButton(document.getElementById('touch-recall'), () => 'KeyE');
 
   const any = (codes) => codes.some((code) => down.has(code));
 
