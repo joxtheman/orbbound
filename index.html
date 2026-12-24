@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orbbound prototype</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <canvas id="game" width="960" height="540" tabindex="0"></canvas>
+    <p class="help">Move: A/D or ←/→ · Jump: Space, W or ↑ (hold to go higher) · Aim: mouse · Throw: left click · Recall: right click or E · R: back to checkpoint · M: mute</p>
+  </main>
+  <aside>
+    <h2>Tuning</h2>
+    <div id="tuning"></div>
+    <button id="reset" type="button">Reset to defaults</button>
+    <pre id="debug"></pre>
+  </aside>
+
+  <!-- Plain scripts (no modules) so the file also opens by double-click. Order matters. -->
+  <script src="src/config.js"></script>
+  <script src="src/input.js"></script>
+  <script src="src/level.js"></script>
+  <script src="src/player.js"></script>
+  <script src="src/debris.js"></script>
+  <script src="src/orb.js"></script>
+  <script src="src/objects.js"></script>
+  <script src="src/art.js"></script>
+  <script src="src/sound.js"></script>
+  <script src="src/tuning.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>
