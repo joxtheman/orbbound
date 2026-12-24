@@ -9,6 +9,8 @@ One level, four short rooms:
 3. Use the orb's light to reveal a hidden path.
 4. Combine all three and recover a memory fragment.
 
+**[Play it in your browser](https://joxtheman.github.io/orbbound/)**
+
 ## Run it
 
 Open `index.html` in a browser, or serve the folder with [Node.js](https://nodejs.org):
