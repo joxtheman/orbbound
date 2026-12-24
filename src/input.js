@@ -8,7 +8,7 @@ const input = (() => {
   let throwPressed = false;
   let recallPressed = false;
   let mouse = null; // position in canvas pixels
-  let aiming = true; // false on touch screens while no finger is aiming
+  let mouseInUse = false; // a tap also moves a pretend mouse, so only a real one counts
   let aimFinger = null;
   const canvasEl = document.getElementById('game');
 
@@ -20,9 +20,11 @@ const input = (() => {
     };
   }
   window.addEventListener('mousemove', trackMouse);
+  const notePointer = (e) => { mouseInUse = e.pointerType === 'mouse'; };
+  window.addEventListener('pointermove', notePointer, true);
+  window.addEventListener('pointerdown', notePointer, true);
   canvasEl.addEventListener('mousedown', (e) => {
     trackMouse(e);
-    aiming = true;
     if (e.button === 0) throwPressed = true;
     if (e.button === 2) recallPressed = true;
   });
@@ -41,7 +43,6 @@ const input = (() => {
     aimFinger = e.pointerId;
     canvasEl.setPointerCapture(e.pointerId);
     trackMouse(e);
-    aiming = true;
   });
   canvasEl.addEventListener('pointermove', (e) => {
     if (e.pointerId === aimFinger) trackMouse(e);
@@ -51,12 +52,10 @@ const input = (() => {
     trackMouse(e);
     throwPressed = true;
     aimFinger = null;
-    aiming = false;
   });
   canvasEl.addEventListener('pointercancel', (e) => {
     if (e.pointerId !== aimFinger) return;
     aimFinger = null;
-    aiming = false;
   });
 
   function press(code) {
@@ -122,7 +121,8 @@ const input = (() => {
     get direction() { return (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0); },
     get jumpHeld() { return any(JUMP); },
     get mouse() { return mouse; },
-    get aiming() { return aiming; }, // should the aim path be drawn?
+    // Draw the aim path only for a real mouse, or a finger on the game.
+    get aiming() { return mouseInUse || aimFinger !== null; },
     clear() {
       down.clear();
       jumpPressed = restartPressed = throwPressed = recallPressed = false;
