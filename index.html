@@ -2,21 +2,77 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Orbbound prototype</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <canvas id="game" width="960" height="540" tabindex="0"></canvas>
-    <p class="help">Move: A/D or ←/→ · Jump: Space, W or ↑ (hold to go higher) · Aim: mouse · Throw: left click · Recall: right click or E · R: back to checkpoint · M: mute</p>
+    <div class="stage">
+      <canvas id="game" width="960" height="540" tabindex="0"></canvas>
+    </div>
+    <p class="help desktop-only">Move: A/D or ←/→ · Jump: Space, W or ↑ (hold to go higher) · Aim: mouse · Throw: left click · Recall: right click or E · R: back to checkpoint · M: mute · Esc: menu</p>
   </main>
-  <aside>
+  <aside id="panel" hidden>
     <h2>Tuning</h2>
     <div id="tuning"></div>
     <button id="reset" type="button">Reset to defaults</button>
     <pre id="debug"></pre>
   </aside>
+
+  <nav id="toolbar">
+    <button id="open-menu" type="button">Menu</button>
+    <button id="mute" type="button">Sound: on</button>
+    <button id="toggle-tuning" type="button" aria-pressed="false">Tuning</button>
+  </nav>
+
+  <!-- On-screen buttons, shown on touch screens only. -->
+  <div id="touch">
+    <div id="pad">
+      <button type="button" aria-label="Move left">◀</button>
+      <button type="button" aria-label="Move right">▶</button>
+    </div>
+    <button id="touch-recall" type="button">Recall</button>
+    <button id="touch-jump" type="button">Jump</button>
+  </div>
+
+  <div id="menu" class="screen">
+    <div id="menu-home" class="card">
+      <h1>Orbbound</h1>
+      <p>Your orb holds forgotten memories.<br>Throw it to open the way, but you are fragile without it.</p>
+      <button id="play" type="button">Play</button>
+      <button id="show-how" type="button">How to play</button>
+    </div>
+    <div id="menu-how" class="card" hidden>
+      <h2>How to play</h2>
+      <table class="desktop-only">
+        <tr><th>Move</th><td>A / D or ← / →</td></tr>
+        <tr><th>Jump</th><td>Space, W or ↑ (hold to go higher)</td></tr>
+        <tr><th>Throw</th><td>Aim with the mouse, left click</td></tr>
+        <tr><th>Recall</th><td>Right click or E</td></tr>
+        <tr><th>Checkpoint</th><td>R</td></tr>
+      </table>
+      <table class="touch-only">
+        <tr><th>Move</th><td>◀ ▶ buttons</td></tr>
+        <tr><th>Jump</th><td>Jump button (hold to go higher)</td></tr>
+        <tr><th>Throw</th><td>Drag on the game to aim, let go to throw</td></tr>
+        <tr><th>Recall</th><td>Recall button</td></tr>
+      </table>
+      <ul>
+        <li>No dotted path means the orb can't reach that spot.</li>
+        <li>A resting orb presses plates, lights hidden platforms and works as a step.</li>
+        <li>Without your orb, spikes send you back to the last lamp.</li>
+      </ul>
+      <button id="back" type="button">Back</button>
+    </div>
+  </div>
+
+  <div id="rotate" class="screen">
+    <div class="card">
+      <h2>Turn your phone sideways</h2>
+      <p>Orbbound is played in landscape.</p>
+    </div>
+  </div>
 
   <!-- Plain scripts (no modules) so the file also opens by double-click. Order matters. -->
   <script src="src/config.js"></script>
@@ -29,6 +85,7 @@
   <script src="src/art.js"></script>
   <script src="src/sound.js"></script>
   <script src="src/tuning.js"></script>
+  <script src="src/menu.js"></script>
   <script src="src/main.js"></script>
 </body>
 </html>

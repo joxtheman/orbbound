@@ -17,11 +17,17 @@ const sound = (() => {
     if (audio.state === 'suspended') audio.resume();
   }
   window.addEventListener('mousedown', unlock);
+  window.addEventListener('touchend', unlock); // phones allow audio after a tap
+  window.addEventListener('click', unlock);
+
+  function toggleMute() {
+    muted = !muted;
+    if (out) out.gain.value = muted ? 0 : VOLUME;
+    document.getElementById('mute').textContent = muted ? 'Sound: off' : 'Sound: on';
+  }
   window.addEventListener('keydown', (e) => {
     unlock();
-    if (e.code !== 'KeyM' || e.repeat) return;
-    muted = !muted;
-    out.gain.value = muted ? 0 : VOLUME;
+    if (e.code === 'KeyM' && !e.repeat) toggleMute();
   });
 
   // Fade a node in quickly and out again, then connect it to the output.
@@ -157,6 +163,7 @@ const sound = (() => {
   return {
     effects,
     startAmbience,
+    toggleMute,
 
     play(name) {
       if (audio && !muted) effects[name](audio, out);

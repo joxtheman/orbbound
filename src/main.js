@@ -10,6 +10,7 @@ function frame(now) {
   // Cap the gap so a background tab doesn't teleport the player.
   pending += Math.min((now - last) / 1000, 0.1);
   last = now;
+  if (menu.paused) pending = 0;
   while (pending >= STEP) {
     player.update(STEP);
     orb.update(STEP);
@@ -49,9 +50,10 @@ function draw() {
   ctx.lineWidth = 4;
   ctx.lineJoin = 'round';
   for (const s of level.signs) {
-    ctx.strokeText(s.text, s.x, s.y);
+    const text = (menu.touch && s.touch) || s.text;
+    ctx.strokeText(text, s.x, s.y);
     ctx.fillStyle = '#e4ddc9';
-    ctx.fillText(s.text, s.x, s.y);
+    ctx.fillText(text, s.x, s.y);
   }
 
   debris.draw(ctx);
@@ -126,7 +128,7 @@ function drawOrb() {
 }
 
 function drawAim() {
-  const aim = orb.state === 'held' && !player.dead ? orb.preview() : null;
+  const aim = input.aiming && orb.state === 'held' && !player.dead ? orb.preview() : null;
   // The ring replaces the system cursor; without a path the normal one is back.
   canvas.style.cursor = aim ? 'none' : 'crosshair';
   if (aim) {

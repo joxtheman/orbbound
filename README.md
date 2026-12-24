@@ -32,10 +32,13 @@ Then visit http://127.0.0.1:5173. There is nothing to install or build.
 | Recall the orb | Right click or E |
 | Back to checkpoint | R |
 | Mute | M |
+| Menu | Esc |
+
+On a phone, hold it sideways: use the on-screen buttons to move, jump and recall, and drag on the game to aim, then let go to throw.
 
 ## Tuning
 
-The panel beside the game has sliders for movement and throwing. Changes are saved in your browser and override the defaults in `src/config.js` until you press **Reset to defaults**.
+The **Tuning** button opens a panel with sliders for movement and throwing. Changes are saved in your browser and override the defaults in `src/config.js` until you press **Reset to defaults**.
 
 ## Files
 
@@ -49,4 +52,5 @@ The panel beside the game has sliders for movement and throwing. Changes are sav
 | `src/art.js` | All drawing, generated in code |
 | `src/sound.js` | Sound effects and ambience, generated in code |
 | `src/debris.js` | The death effect |
+| `src/menu.js` | Main menu, toolbar and pausing |
 | `src/input.js`, `src/tuning.js`, `src/main.js` | Controls, tuning panel and game loop |
