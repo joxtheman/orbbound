@@ -60,7 +60,8 @@ body.touch table.touch-only { display: table; }
 /* On phones the game fills the whole screen. It draws extra ceiling, floor and
    more of the level ahead, and keeps the hero above the button circles. */
 body.touch main { padding: 0; }
-body.touch canvas { width: 100%; height: 100%; aspect-ratio: auto; }
+body.touch .stage { container-type: normal; } /* or "fixed" below would mean this box */
+body.touch canvas { position: fixed; left: 0; top: 0; aspect-ratio: auto; }
 body.touch #touch { display: block; }
 /* Each button answers to a big square, so a thumb can't miss and throw the orb,
    but only a small faint circle is drawn, leaving the game in view. */

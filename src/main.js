@@ -53,8 +53,13 @@ function frame(now) {
 // Size the canvas and work out how much of the world it shows.
 function fit() {
   let width = 960, height = 540, top = 0, scale = 1, safeLeft = 0;
-  const box = canvas.getBoundingClientRect();
-  if (document.body.classList.contains('touch') && box.width && box.height) {
+  const touch = document.body.classList.contains('touch');
+  // On a phone the picture is exactly the screen. It is measured from the window,
+  // not the page layout, which some phone browsers make taller than the screen.
+  const box = { width: window.innerWidth, height: window.innerHeight };
+  const style = { width: touch ? box.width + 'px' : '', height: touch ? box.height + 'px' : '' };
+  if (canvas.style.width !== style.width || canvas.style.height !== style.height) Object.assign(canvas.style, style);
+  if (touch && box.width && box.height) {
     const edge = getComputedStyle(document.querySelector('#pad button'));
     const room = box.height - BUTTONS - (parseFloat(edge.bottom) || 0);
     const zoom = Math.max(0.2, Math.min(room / FLOOR, box.width / MIN_VIEW));
