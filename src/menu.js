@@ -194,7 +194,6 @@ const menu = (() => {
   onClick('quit', () => show('menu-leave'));
   onClick('stay', () => show('menu-pause'));
   onClick('leave', () => show('menu-home'));
-  onClick('next-level', () => begin(next()));
   onClick('done-quit', () => show('menu-home'));
   onClick('mute', () => sound.toggleMute());
   for (const button of document.querySelectorAll('[data-lang]')) {
@@ -219,7 +218,6 @@ const menu = (() => {
   // The hero walked out of the last level there is, so far.
   function complete() {
     finished = true;
-    $('done-title').textContent = t('Level {n} complete', { n: level.index + 1 });
     show('menu-done');
   }
 

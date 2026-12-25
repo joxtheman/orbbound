@@ -100,6 +100,12 @@ body.touch #touch { display: block; }
 .card.panel { min-width: 280px; padding: 18px 24px 22px; border: 1px solid #5d7890; border-radius: 16px; background: #141c30; box-shadow: 0 0 40px rgba(95, 196, 200, 0.25); }
 .panel h2 { font: 28px/1.2 Georgia, serif; color: #bff6f6; }
 
+/* After the last level: deep blue over everything, so none of the level shows. */
+.screen:has(#menu-done:not([hidden])) { background: radial-gradient(circle at 50% 38%, #1f3d6b 0%, #112247 45%, #070d22 100%); }
+#menu-done .orb-mark { width: 52px; height: 52px; margin-bottom: 22px; }
+#menu-done h2 { font: 36px/1.25 Georgia, serif; color: #bff6f6; text-shadow: 0 0 24px rgba(95, 196, 200, 0.6); }
+#menu-done p { margin: 0 0 24px; font: italic 22px/1.4 Georgia, serif; color: #ffe3a3; }
+
 /* The Memories journal. It scrolls when it is taller than the screen. */
 body.touch #menu-memories { box-sizing: border-box; width: 76vw; max-width: 640px; }
 #memories { max-height: calc(100vh - 190px); overflow-y: auto; text-align: left; scrollbar-width: thin; scrollbar-color: #5d7890 transparent; }

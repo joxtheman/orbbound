@@ -32,9 +32,8 @@ const i18n = (() => {
     'Leave level?': 'Napuštaš nivo?',
     'Stay': 'Ostani',
     'Leave': 'Napusti',
-    'Level {n} complete': 'Nivo {n} je završen',
-    'More of the city is still waiting to be remembered.': 'Veći deo grada još uvek čeka da ga se setiš.',
-    'Play from Level 1': 'Igraj od prvog nivoa',
+    'That\'s it for now.': 'To je sve za sada.',
+    'See you in a while. Bye-bye!': 'Vidimo se uskoro. Ćao!',
     'Turn your phone sideways': 'Okreni telefon vodoravno',
     'Orbbound is played in landscape.': 'Kugla sećanja se igra u vodoravnom položaju.',
 
