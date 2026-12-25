@@ -240,8 +240,8 @@ const LEVEL_4 = {
     [5400, 0, 40, 540],
   ],
   // The last two are for the way back: one beside each pit wind, on its far side.
-  switches: [[1850, 432, 60, 8], [2980, 432, 60, 8], [3360, 432, 60, 8],
-             [2840, 432, 60, 8], [3975, 432, 60, 8]],
+  switches: [[1850, 432, 60, 8], [3075, 432, 60, 8], [3360, 432, 60, 8],
+             [2810, 432, 60, 8], [3975, 432, 60, 8]],
   doors: [{ rect: [3260, 340, 30, 100], switchIndex: 1 }],
   hazards: [],
   hidden: [],
@@ -255,7 +255,7 @@ const LEVEL_4 = {
   ],
   chimes: [{ x: 4600, y: 270, time: 8 }],
   magpies: [
-    { x: 3080, y: 220, sight: 320 },
+    { x: 2945, y: 220, sight: 320 },
     { x: 3690, y: 170, sight: 480 }, // in reach of a throw from either ledge
   ],
   moths: [{ x: 4830, y: 300, range: [4800, 4870] }],

@@ -249,7 +249,6 @@ const art = (() => {
         g.stroke();
       }
       weather(g, x, y, w, deep ? H - y + 170 : h);
-      if (w > 150 && h > 70) rune(g, x + w * 0.4, y + 58, (x / 10) % 3 | 0, '#557389');
     }
     // Deeper down the stone is lost in the dark.
     for (const [x, y, w, h] of roomSolids) {
