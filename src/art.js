@@ -1,7 +1,10 @@
 // All the art, drawn in code: scenery, level objects, the hero and the orb.
 const art = (() => {
   let END;
-  let sky, far, mid, ground, front; // painted by load()
+  let sky, far, mid, ground, front, bushes, roof; // painted by load()
+  let skyColors;
+  const WIDE = 1800; // scenery is painted wide enough for the longest phone
+  const DEEP = 500;  // and this far past the top and bottom of the level
   const lanterns = [];
   const SCENE = 1500; // the middle layer's ruins repeat this often
   const INK = '#111a2e';
@@ -54,6 +57,60 @@ const art = (() => {
     g.stroke();
   }
 
+  // Uneven stones, cracks and chips, so big walls don't look flat. Each wall is
+  // seeded by where it stands: the same every visit, never alike side by side.
+  function weather(g, x, y, w, h) {
+    let seed = (Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663) ^ Math.imul(w | 0, 83492791)) >>> 0;
+    const random = () => { // small seeded generator
+      seed = (seed + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    g.save();
+    g.beginPath();
+    g.rect(x + 3, y + 26, w - 6, h - 26); // stay clear of the moss and the edges
+    g.clip();
+    g.lineCap = g.lineJoin = 'round';
+    for (let row = y + 30; row < y + h; row += 68) {
+      for (let col = x - random() * 60; col < x + w; col += 75 + random() * 60) {
+        const px = col + random() * 60, py = row + random() * 50, pick = random();
+        if (pick < 0.3) { // a stone set in the wall
+          const rx = 8 + random() * 18, ry = rx * (0.45 + random() * 0.35);
+          const points = [];
+          for (let i = 0; i < 7; i++) {
+            const a = (i / 7) * Math.PI * 2 + random() * 0.5, r = 0.7 + random() * 0.45;
+            points.push([px + Math.cos(a) * rx * r, py + Math.sin(a) * ry * r]);
+          }
+          shape(g, points, random() < 0.5 ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.13)', 'rgba(17, 26, 46, 0.6)', 2);
+        } else if (pick < 0.6) { // a jagged crack, sometimes forked
+          let cx = px, cy = py;
+          const lean = random() * Math.PI * 2;
+          g.strokeStyle = 'rgba(17, 26, 46, 0.7)';
+          g.lineWidth = 1 + random() * 1.3;
+          g.beginPath();
+          g.moveTo(cx, cy);
+          for (let i = 0, parts = 2 + Math.floor(random() * 3); i < parts; i++) {
+            const a = lean + (random() - 0.5) * 1.6, len = 7 + random() * 15;
+            cx += Math.cos(a) * len;
+            cy += Math.sin(a) * len;
+            g.lineTo(cx, cy);
+            if (i === 1 && random() < 0.5) {
+              g.lineTo(cx + Math.cos(a + 1.2) * len, cy + Math.sin(a + 1.2) * len);
+              g.moveTo(cx, cy);
+            }
+          }
+          g.stroke();
+        } else if (pick < 0.75) { // a few chips
+          for (let i = 0, n = 2 + Math.floor(random() * 4); i < n; i++) {
+            circle(g, px + random() * 30 - 15, py + random() * 20 - 10, 1 + random() * 2.2, 'rgba(17, 26, 46, 0.45)');
+          }
+        }
+      }
+    }
+    g.restore();
+  }
+
   // Paint the scenery for the current level. Its theme may change the colours.
   function load() {
     END = level.width;
@@ -65,20 +122,15 @@ const art = (() => {
     };
 
   // ---------- Background, far to near ----------
-  sky = layer(W, H, (g) => {
-    const grad = g.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, t.sky[0]);
-    grad.addColorStop(0.65, t.sky[1]);
-    grad.addColorStop(1, t.sky[2]);
-    g.fillStyle = grad;
-    g.fillRect(0, 0, W, H);
+  skyColors = t.sky;
+  sky = layer(W, H, (g) => { // just the moon; the sky itself is filled each frame
     glow(g, 690, 120, 130, '190, 215, 220', 0.18);
     circle(g, 690, 120, 52, 'rgba(160, 190, 200, 0.28)');
     circle(g, 690, 120, 38, 'rgba(180, 208, 214, 0.3)');
   });
 
   // Distant ruins: flat, pale silhouettes.
-  far = layer(W + END * 0.2, H, (g) => {
+  far = layer(WIDE + END * 0.2, H, (g) => {
     for (let x = -20, i = 0; x < g.canvas.width; i++) {
       const w = 55 + noise(i) * 70;
       const top = 150 + noise(i + 40) * 190;
@@ -98,7 +150,7 @@ const art = (() => {
   });
 
   // Middle distance: pillars and the great arch.
-  mid = layer(W + END * 0.45, H, (g) => {
+  mid = layer(WIDE + END * 0.45, H, (g) => {
     const { stone, line, mark } = t;
     const pillar = (x, top, w) => {
       shape(g, [[x, H], [x + 4, top], [x + w - 4, top], [x + w, H]], stone, line);
@@ -136,7 +188,7 @@ const art = (() => {
 
   // Lanterns hang on the middle layer and repeat with it.
   lanterns.length = 0;
-  for (let offset = 0; offset < W + END * 0.45; offset += SCENE) {
+  for (let offset = 0; offset < WIDE + END * 0.45; offset += SCENE) {
     for (const [x, y] of [[190, 150], [640, 235], [880, 232], [1190, 200]]) lanterns.push([x + offset, y]);
   }
 
@@ -153,16 +205,18 @@ const art = (() => {
     return spans;
   }
 
-  ground = layer(END, H, (g) => {
+  ground = layer(END, H + DEEP, (g) => {
     for (const [x, y, w, h] of roomSolids) {
+      const deep = y + h >= H; // stands on the bottom of the level
+      const tall = deep ? h + DEEP : h;
       const grad = g.createLinearGradient(0, y, 0, y + h);
       grad.addColorStop(0, t.ground[0]);
       grad.addColorStop(1, t.ground[1]);
       g.fillStyle = grad;
-      g.fillRect(x, y, w, h);
+      g.fillRect(x, y, w, tall);
       g.strokeStyle = INK;
       g.lineWidth = 3;
-      g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+      g.strokeRect(x + 1.5, y + 1.5, w - 3, tall - 3);
       // Cracks between stone blocks
       g.lineWidth = 2;
       for (let bx = x + 50, i = x; bx < x + w - 20; bx += 70 + noise(i) * 50, i++) {
@@ -172,10 +226,20 @@ const art = (() => {
         g.lineTo(bx + 8 * noise(i + 1), mid);
         g.lineTo(bx - 40, mid + 6 * noise(i + 2));
         g.moveTo(bx + 8 * noise(i + 1), mid);
-        g.lineTo(bx + 4, y + h);
+        g.lineTo(bx + 4, y + h + (deep ? noise(i + 11) * 55 : 0)); // each crack ends somewhere else
         g.stroke();
       }
+      weather(g, x, y, w, deep ? H - y + 110 : h);
       if (w > 150 && h > 70) rune(g, x + w * 0.4, y + 58, (x / 10) % 3 | 0, '#557389');
+    }
+    // Deeper down the stone is lost in the dark.
+    for (const [x, y, w, h] of roomSolids) {
+      if (y + h < H) continue;
+      const dark = g.createLinearGradient(0, H - 25, 0, H + 110);
+      dark.addColorStop(0, 'rgba(10, 14, 28, 0)');
+      dark.addColorStop(1, 'rgba(10, 14, 28, 0.96)');
+      g.fillStyle = dark;
+      g.fillRect(x, H - 25, w, DEEP + 25);
     }
     // Moss on every open top, with drips
     for (const rect of roomSolids) {
@@ -208,6 +272,15 @@ const art = (() => {
     }
   });
 
+  // Above the cave ceiling: plain rock, with faint patches that never line up.
+  roof = layer(WIDE + END * 1.15, DEEP, (g) => {
+    g.fillStyle = '#0f1528';
+    g.fillRect(0, 0, g.canvas.width, DEEP);
+    for (let i = 0; i < g.canvas.width / 25; i++) {
+      glow(g, noise(i + 0.3) * g.canvas.width, noise(i * 3 + 0.7) * (DEEP - 90), 30 + noise(i + 9) * 70, '40, 52, 88', 0.22);
+    }
+  });
+
   // ---------- Dark leaves framing the view ----------
   function leaf(g, x, y, angle, length) {
     g.save();
@@ -220,12 +293,17 @@ const art = (() => {
     g.fill();
     g.restore();
   }
-  front = layer(W + END * 1.15, H, (g) => {
-    g.fillStyle = g.strokeStyle = '#0f1528';
+  bushes = layer(WIDE + END * 1.15, H, (g) => {
+    g.fillStyle = '#0f1528';
     for (let x = 0, i = 0; x < g.canvas.width; x += 430, i++) {
-      for (let n = 0; n < 9; n++) { // bush, kept low so it never hides the hero
+      for (let n = 0; n < 9; n++) { // kept low so it never hides the hero
         leaf(g, x + noise(i * 9 + n) * 90, H + 8, -Math.PI / 2 + (noise(n + i) - 0.5) * 2.2, 28 + noise(n * 3 + i) * 32);
       }
+    }
+  });
+  front = layer(WIDE + END * 1.15, H, (g) => {
+    g.fillStyle = g.strokeStyle = '#0f1528';
+    for (let x = 0, i = 0; x < g.canvas.width; x += 430, i++) {
       const vx = x + 230, len = 80 + noise(i + 2) * 60; // hanging vine
       g.lineWidth = 5;
       g.beginPath();
@@ -379,12 +457,16 @@ const art = (() => {
     },
 
     back(ctx, camera, time) {
-      ctx.drawImage(sky, 0, 0);
+      const air = ctx.createLinearGradient(0, 0, 0, H);
+      skyColors.forEach((color, i) => air.addColorStop([0, 0.65, 1][i], color));
+      ctx.fillStyle = air;
+      ctx.fillRect(0, view.top, view.width, view.height);
+      ctx.drawImage(sky, (view.width - W) * 0.7, 0);
       ctx.drawImage(far, -camera * 0.2, 0);
       ctx.drawImage(mid, -camera * 0.45, 0);
       for (const [x, y] of lanterns) {
         const sx = x - camera * 0.45;
-        if (sx < -50 || sx > W + 50) continue;
+        if (sx < -50 || sx > view.width + 50) continue;
         glow(ctx, sx, y, 46, '255, 180, 90', 0.32 + Math.sin(time * 5 + x) * 0.04);
         ctx.fillStyle = INK;
         ctx.fillRect(sx - 1, y - 34, 2, 24);
@@ -392,18 +474,22 @@ const art = (() => {
         shape(ctx, [[sx - 11, y - 9], [sx, y - 17], [sx + 11, y - 9]], INK);
       }
       ctx.fillStyle = 'rgba(13, 18, 38, 0.38)'; // haze pushes the scenery back
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(0, view.top, view.width, view.height);
       const depth = ctx.createLinearGradient(0, 415, 0, H);
       depth.addColorStop(0, 'rgba(4, 6, 14, 0)');
       depth.addColorStop(1, 'rgba(4, 6, 14, 0.92)');
       ctx.fillStyle = depth;
-      ctx.fillRect(0, 415, W, H - 415);
+      ctx.fillRect(0, 415, view.width, view.top + view.height - 415);
       ctx.drawImage(ground, -camera, 0);
     },
 
     frame(ctx, camera) {
+      if (view.top < 0) ctx.drawImage(roof, -camera * 1.15, 1 - DEEP);
       ctx.drawImage(front, -camera * 1.15, 0);
-      ctx.drawImage(grain, 0, 0);
+      // Only where the level ends at the screen's edge, or they would float on the stone.
+      if (view.top + view.height <= H + 1) ctx.drawImage(bushes, -camera * 1.15, 0);
+      ctx.fillStyle = ctx.createPattern(grain, 'repeat');
+      ctx.fillRect(0, view.top, view.width, view.height);
     },
 
     // Everything in the level that can change.

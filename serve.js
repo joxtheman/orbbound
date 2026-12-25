@@ -9,7 +9,7 @@ http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   const name = url === '/' ? 'index.html' : url.slice(1);
   // Only serve the page, its styles and the game scripts.
-  if (!/^(index\.html|style\.css|src\/[\w-]+\.js)$/.test(name)) {
+  if (!/^(index\.html|phone\.html|style\.css|src\/[\w-]+\.js)$/.test(name)) {
     res.writeHead(404).end();
     return;
   }

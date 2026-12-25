@@ -10,6 +10,7 @@ const menu = (() => {
   const useTouch = () => document.body.classList.add('touch');
   if (window.matchMedia('(pointer: coarse)').matches) useTouch();
   window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') useTouch(); }, true);
+  if (new URLSearchParams(location.search).has('phone')) useTouch(); // phone.html
   const isTouch = () => document.body.classList.contains('touch');
 
   const CARDS = ['menu-home', 'menu-levels', 'menu-how', 'menu-pause', 'menu-leave', 'menu-done'];

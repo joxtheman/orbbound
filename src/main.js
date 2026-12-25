@@ -2,6 +2,13 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const STEP = 1 / 120; // fixed physics step, so the feel doesn't depend on frame rate
 
+// The part of the world on screen, in game units. On a computer it is always
+// 960 x 540; on a phone it grows to fill the whole screen.
+const view = { width: 960, height: 540, top: 0, scale: 1, safeLeft: 0 };
+const BUTTONS = 84;  // screen pixels at the bottom of a phone for the circles
+const FLOOR = 450;   // this much of the level, from the top, stays above them
+const MIN_VIEW = 900; // never show less of the level's width than this
+
 let last = performance.now();
 let pending = 0;
 let clock = 0; // seconds of play; it drives every animation, so a pause freezes them
@@ -43,16 +50,39 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+// Size the canvas and work out how much of the world it shows.
+function fit() {
+  let width = 960, height = 540, top = 0, scale = 1, safeLeft = 0;
+  const box = canvas.getBoundingClientRect();
+  if (document.body.classList.contains('touch') && box.width && box.height) {
+    const edge = getComputedStyle(document.querySelector('#pad button'));
+    const room = box.height - BUTTONS - (parseFloat(edge.bottom) || 0);
+    const zoom = Math.max(0.2, Math.min(room / FLOOR, box.width / MIN_VIEW));
+    width = box.width / zoom;
+    height = box.height / zoom;
+    top = -Math.max(0, room / zoom - FLOOR) * 0.6; // spare room: mostly ceiling
+    scale = zoom * Math.min(window.devicePixelRatio || 1, 2);
+    safeLeft = (parseFloat(edge.left) || 0) / zoom;
+  }
+  Object.assign(view, { width, height, top, scale, safeLeft });
+  const w = Math.round(width * scale), h = Math.round(height * scale);
+  if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+}
+
 function cameraX() {
+  // A phone keeps the hero towards the left, to show more of what is ahead.
+  const share = document.body.classList.contains('touch') ? 0.33 : 0.5;
   return Math.round(Math.max(0, Math.min(
-    player.x + player.w / 2 - canvas.width / 2,
-    level.width - canvas.width)));
+    player.x + player.w / 2 - view.width * share,
+    level.width - view.width)));
 }
 
 function draw() {
+  fit();
   const camera = cameraX();
 
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(view.scale, 0, 0, view.scale, 0, -view.top * view.scale);
+  ctx.clearRect(0, view.top, view.width, view.height);
   const time = clock;
   art.back(ctx, camera, time);
   ctx.save();
@@ -90,15 +120,15 @@ function draw() {
 
   if (objects.memoryFound && !objects.revisit && !menu.paused) { // not read out a second time
     ctx.fillStyle = 'rgba(21, 23, 28, 0.85)';
-    ctx.fillRect(0, 60, canvas.width, 80);
+    ctx.fillRect(0, 60, view.width, 80);
     ctx.fillStyle = '#ffe3a3';
     ctx.font = 'italic 22px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(level.memory.text, canvas.width / 2, 108);
+    ctx.fillText(level.memory.text, view.width / 2, 108);
     ctx.textAlign = 'left';
   }
   // Arrows at the ways out: onward at the far end, back at the start.
-  if (objects.memoryFound && sinceFound > 1 && camera >= level.width - canvas.width) drawArrow(time, 1);
+  if (objects.memoryFound && sinceFound > 1 && camera >= Math.floor(level.width - view.width)) drawArrow(time, 1);
   if (level.index > 0 && camera === 0) drawArrow(time, -1);
   drawLevelName();
 }
@@ -130,7 +160,7 @@ function showTitle(black = false) {
 // A bouncing arrow at a screen edge. side is 1 for the right, -1 for the left.
 function drawArrow(time, side) {
   const inset = 62 - Math.sin(time * 4) * 8, y = 230;
-  const x = side > 0 ? canvas.width - inset : inset;
+  const x = side > 0 ? view.width - inset : view.safeLeft + inset;
   ctx.fillStyle = '#ffe3a3';
   ctx.strokeStyle = '#111a2e';
   ctx.lineWidth = 4;
@@ -151,27 +181,28 @@ function drawLevelName() {
   ctx.strokeStyle = '#111a2e';
   ctx.lineWidth = 4;
   ctx.font = '600 16px system-ui, sans-serif';
-  ctx.strokeText(number, 18, 56);
+  const left = view.safeLeft + 18, line = view.top + 56;
+  ctx.strokeText(number, left, line);
   ctx.fillStyle = '#bff6f6';
-  ctx.fillText(number, 18, 56);
+  ctx.fillText(number, left, line);
   if (titleTime === null || menu.paused) return; // never behind a menu
 
   const fade = Math.max(0, Math.min(1, titleTime / 0.7, (TITLE_SECONDS - titleTime) / 0.9));
   if (fromBlack && titleTime < 1) {
     ctx.fillStyle = `rgba(8, 10, 20, ${1 - titleTime})`;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, view.top, view.width, view.height);
   }
   ctx.save();
   ctx.globalAlpha = fade;
   ctx.fillStyle = 'rgba(8, 12, 26, 0.6)';
-  ctx.fillRect(0, 130, canvas.width, 150);
+  ctx.fillRect(0, 130, view.width, 150);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#8fe3e8';
   ctx.font = '600 22px system-ui, sans-serif';
-  ctx.fillText(number.toUpperCase(), canvas.width / 2, 178);
+  ctx.fillText(number.toUpperCase(), view.width / 2, 178);
   ctx.fillStyle = '#f4ecd8';
   ctx.font = '48px Georgia, serif';
-  ctx.fillText(level.name, canvas.width / 2, 238);
+  ctx.fillText(level.name, view.width / 2, 238);
   ctx.restore();
   ctx.textAlign = 'left';
 }

@@ -6,20 +6,22 @@ const input = (() => {
   let jumpPressed = false;
   let throwPressed = false;
   let recallPressed = false;
-  let mouse = null; // position in canvas pixels
+  let mouse = null; // position on screen, in game units
   let mouseInUse = false; // a tap also moves a pretend mouse, so only a real one counts
   let aimFinger = null;
   const canvasEl = document.getElementById('game');
+  // On the phone test page (phone.html) the mouse stands in for a finger.
+  const phoneTest = new URLSearchParams(location.search).has('phone');
 
   function trackMouse(e) {
     const box = canvasEl.getBoundingClientRect();
     mouse = {
-      x: (e.clientX - box.left) * (canvasEl.width / box.width),
-      y: (e.clientY - box.top) * (canvasEl.height / box.height),
+      x: (e.clientX - box.left) * (view.width / box.width),
+      y: (e.clientY - box.top) * (view.height / box.height) + view.top,
     };
   }
   window.addEventListener('mousemove', trackMouse);
-  const notePointer = (e) => { mouseInUse = e.pointerType === 'mouse'; };
+  const notePointer = (e) => { mouseInUse = e.pointerType === 'mouse' && !phoneTest; };
   window.addEventListener('pointermove', notePointer, true);
   window.addEventListener('pointerdown', notePointer, true);
   canvasEl.addEventListener('mousedown', (e) => {
@@ -33,7 +35,7 @@ const input = (() => {
   // away, touching the game calls it back instead.
   // preventDefault stops the browser from also sending fake mouse events.
   canvasEl.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' || aimFinger !== null) return;
+    if ((e.pointerType === 'mouse' && !phoneTest) || e.button !== 0 || aimFinger !== null) return;
     e.preventDefault();
     if (orb.state !== 'held') { // this finger only recalls; lifting it won't throw
       recallPressed = true;
