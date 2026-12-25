@@ -87,7 +87,7 @@ const menu = (() => {
   // The main button says which level it leads to.
   function refresh() {
     const index = finished ? next() : level.index;
-    $('play').textContent = (started || index > 0 ? 'Continue' : 'Play') + ' · Level ' + (index + 1);
+    $('play').textContent = started || index > 0 ? 'Continue · Level ' + (index + 1) : 'Play';
     $('pause-level').textContent = 'Level ' + (level.index + 1) + ' · ' + level.name;
     drawChapter();
   }
