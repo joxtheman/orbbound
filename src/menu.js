@@ -63,14 +63,10 @@ const menu = (() => {
     drawTestRow();
   }
 
-  // Only for testing: on this computer, or with ?test in the address.
-  const testing = ['localhost', '127.0.0.1'].includes(location.hostname) ||
-                  new URLSearchParams(location.search).has('test');
-
+  // For testing while the game is being built: shown to everyone, on any device.
   function drawTestRow() {
     const row = $('test-reset');
-    row.hidden = !testing;
-    if (!testing) return;
+    row.hidden = false;
     const label = document.createElement('span');
     label.textContent = 'Test: reset fragments';
     const button = (text, index) => {
