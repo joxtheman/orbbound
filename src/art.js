@@ -1,6 +1,8 @@
 // All the art, drawn in code: scenery, level objects, the hero and the orb.
 const art = (() => {
-  const END = level.width;
+  let END;
+  let sky, far, mid, ground, front; // painted by load()
+  const lanterns = [];
   const SCENE = 1500; // the middle layer's ruins repeat this often
   const INK = '#111a2e';
   const W = 960, H = 540;
@@ -52,12 +54,22 @@ const art = (() => {
     g.stroke();
   }
 
+  // Paint the scenery for the current level. Its theme may change the colours.
+  function load() {
+    END = level.width;
+    const t = {
+      sky: ['#171d36', '#33566a', '#1d3342'], far: '#3d6072', window: '#31505f',
+      stone: '#2c4a5e', line: '#1f3449', mark: '#6f9aa6',
+      ground: ['#4b6d8a', '#2a405c'], moss: '#5c9a74', mossTop: '#d3f7b8',
+      ...level.theme,
+    };
+
   // ---------- Background, far to near ----------
-  const sky = layer(W, H, (g) => {
+  sky = layer(W, H, (g) => {
     const grad = g.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#171d36');
-    grad.addColorStop(0.65, '#33566a');
-    grad.addColorStop(1, '#1d3342');
+    grad.addColorStop(0, t.sky[0]);
+    grad.addColorStop(0.65, t.sky[1]);
+    grad.addColorStop(1, t.sky[2]);
     g.fillStyle = grad;
     g.fillRect(0, 0, W, H);
     glow(g, 690, 120, 130, '190, 215, 220', 0.18);
@@ -66,16 +78,16 @@ const art = (() => {
   });
 
   // Distant ruins: flat, pale silhouettes.
-  const far = layer(W + END * 0.2, H, (g) => {
+  far = layer(W + END * 0.2, H, (g) => {
     for (let x = -20, i = 0; x < g.canvas.width; i++) {
       const w = 55 + noise(i) * 70;
       const top = 150 + noise(i + 40) * 190;
       const points = i % 3 === 0
         ? [[x, H], [x, top + 45], [x + w / 2, top], [x + w, top + 45], [x + w, H]]
         : [[x, H], [x, top], [x + w * 0.35, top], [x + w * 0.4, top - 22], [x + w * 0.7, top - 6], [x + w, top - 6], [x + w, H]];
-      shape(g, points, '#3d6072');
+      shape(g, points, t.far);
       if (i % 2 === 0) {
-        g.fillStyle = '#31505f';
+        g.fillStyle = t.window;
         g.beginPath();
         g.arc(x + w / 2, top + 75, 11, Math.PI, 0);
         g.rect(x + w / 2 - 11, top + 74, 22, 45);
@@ -86,8 +98,8 @@ const art = (() => {
   });
 
   // Middle distance: pillars and the great arch.
-  const mid = layer(W + END * 0.45, H, (g) => {
-    const stone = '#2c4a5e', line = '#1f3449', mark = '#6f9aa6';
+  mid = layer(W + END * 0.45, H, (g) => {
+    const { stone, line, mark } = t;
     const pillar = (x, top, w) => {
       shape(g, [[x, H], [x + 4, top], [x + w - 4, top], [x + w, H]], stone, line);
       shape(g, [[x - 8, top], [x - 6, top - 22], [x + w + 6, top - 24], [x + w + 8, top]], stone, line);
@@ -123,7 +135,7 @@ const art = (() => {
   });
 
   // Lanterns hang on the middle layer and repeat with it.
-  const lanterns = [];
+  lanterns.length = 0;
   for (let offset = 0; offset < W + END * 0.45; offset += SCENE) {
     for (const [x, y] of [[190, 150], [640, 235], [880, 232], [1190, 200]]) lanterns.push([x + offset, y]);
   }
@@ -141,11 +153,11 @@ const art = (() => {
     return spans;
   }
 
-  const ground = layer(END, H, (g) => {
+  ground = layer(END, H, (g) => {
     for (const [x, y, w, h] of roomSolids) {
       const grad = g.createLinearGradient(0, y, 0, y + h);
-      grad.addColorStop(0, '#4b6d8a');
-      grad.addColorStop(1, '#2a405c');
+      grad.addColorStop(0, t.ground[0]);
+      grad.addColorStop(1, t.ground[1]);
       g.fillStyle = grad;
       g.fillRect(x, y, w, h);
       g.strokeStyle = INK;
@@ -180,9 +192,9 @@ const art = (() => {
           x -= step;
         }
         g.closePath();
-        g.fillStyle = '#5c9a74'; g.fill();
+        g.fillStyle = t.moss; g.fill();
         g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke();
-        g.fillStyle = '#d3f7b8';
+        g.fillStyle = t.mossTop;
         g.fillRect(a + 1, y, b - a - 2, 3);
         g.strokeStyle = '#8fbf8f'; g.lineWidth = 2;
         for (let x = a + 14; x < b - 20; x += 45 + noise(x) * 55) {
@@ -208,7 +220,7 @@ const art = (() => {
     g.fill();
     g.restore();
   }
-  const front = layer(W + END * 1.15, H, (g) => {
+  front = layer(W + END * 1.15, H, (g) => {
     g.fillStyle = g.strokeStyle = '#0f1528';
     for (let x = 0, i = 0; x < g.canvas.width; x += 430, i++) {
       for (let n = 0; n < 9; n++) { // bush, kept low so it never hides the hero
@@ -229,6 +241,8 @@ const art = (() => {
     g.fill();
   });
 
+  }
+
   // Film grain, as in the concept.
   const grain = layer(W, H, (g) => {
     for (let i = 0; i < 14000; i++) {
@@ -242,6 +256,127 @@ const art = (() => {
 
   return {
     heroScale: HERO_SCALE,
+    load,
+
+    enemies(ctx, time) {
+      for (const b of enemies.magpies) {
+        const flying = b.state !== 'perch' || Math.hypot(b.x - b.homeX, b.y - b.homeY) > 2;
+        const shake = b.watch > 0.7 ? Math.sin(time * 40) * 1.5 : 0;
+        const x = b.x + shake, y = b.y, d = b.facing;
+        ctx.globalAlpha = b.dazed > 0 ? 0.55 : 1;
+        if (!flying) { // its perch
+          ctx.fillStyle = INK;
+          ctx.fillRect(b.homeX - 24, b.homeY + 12, 48, 5);
+        }
+        shape(ctx, [[x - d * 8, y - 2], [x - d * 30, y + 4], [x - d * 8, y + 6]], '#1d2233', '#f4ecd8', 1.5); // tail
+        circle(ctx, x, y + 2, 11, '#1d2233', '#f4ecd8', 1.5);
+        circle(ctx, x + d * 2, y + 6, 6, '#f4ecd8');
+        circle(ctx, x + d * 9, y - 7, 7, '#1d2233', '#f4ecd8', 1.5);
+        shape(ctx, [[x + d * 14, y - 10], [x + d * 24, y - 6], [x + d * 14, y - 3]], '#e9b44c', INK);
+        circle(ctx, x + d * 11, y - 8, 1.8, b.watch > 0.7 ? '#ff5a4a' : '#ffffff');
+        const beat = flying ? Math.sin(time * 18) * 12 : 0;
+        shape(ctx, [[x - 7, y], [x + 7, y], [x - d * 6, y - 8 - beat]], '#3b4f7a', '#f4ecd8', 1.5); // wing
+        ctx.globalAlpha = 1;
+        if (b.dazed > 0) {
+          for (let i = 0; i < 3; i++) circle(ctx, x + Math.cos(time * 6 + i * 2.1) * 16, y - 20 + Math.sin(time * 6 + i * 2.1) * 4, 2, '#ffe3a3');
+        } else if (b.watch > 0.7) { // about to swoop
+          ctx.font = '700 22px system-ui, sans-serif';
+          ctx.fillStyle = '#ffd25a';
+          ctx.fillText('!', x - 3, y - 24);
+        }
+      }
+      for (const m of enemies.moths) {
+        if (m.swarm) { // lots of little ones, filling the column or the ball
+          const count = 26;
+          for (let y = m.y - m.half + 18; y <= m.y + m.half - 18; y += 30) glow(ctx, m.x, y, 34, '255, 190, 90', 0.3);
+          glow(ctx, m.x, m.y, 34, '255, 190, 90', 0.3);
+          for (let i = 0; i < count; i++) {
+            const x = m.x + Math.sin(time * (2.3 + (i % 4) * 0.4) + i * 2.4) * 15;
+            const y = m.y - m.half + ((i + 0.5) / count) * 2 * m.half + Math.sin(time * 5 + i) * 4;
+            const beat = 0.4 + 0.6 * Math.abs(Math.sin(time * 16 + i));
+            for (const side of [-1, 1]) {
+              shape(ctx, [[x, y], [x + side * 8 * beat, y - 5], [x + side * 6 * beat, y + 4]], i % 3 ? '#e7bd6c' : '#b98548', INK, 1);
+            }
+            circle(ctx, x, y, 1.6, '#3b2a20');
+          }
+          continue;
+        }
+        const y = m.y + (m.lured ? 0 : Math.sin(time * 4 + m.min) * 2);
+        const beat = 0.55 + 0.45 * Math.abs(Math.sin(time * (m.lured ? 22 : 11) + m.min));
+        glow(ctx, m.x, y, 40, '255, 190, 90', 0.45);
+        for (const side of [-1, 1]) {
+          shape(ctx, [[m.x, y - 4], [m.x + side * 26 * beat, y - 20], [m.x + side * 22 * beat, y - 2]], '#d9a95a', INK);
+          shape(ctx, [[m.x, y + 2], [m.x + side * 19 * beat, y + 4], [m.x + side * 12 * beat, y + 17]], '#a8743c', INK);
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(m.x + side * 2, y - 10);
+          ctx.quadraticCurveTo(m.x + side * 6, y - 20, m.x + side * 10, y - 19);
+          ctx.stroke();
+          circle(ctx, m.x + side * 3, y - 7, 1.8, '#ff5a4a');
+        }
+        shape(ctx, [[m.x - 5, y - 8], [m.x + 5, y - 8], [m.x + 3, y + 12], [m.x - 3, y + 12]], '#3b2a20', INK);
+      }
+      for (const m of enemies.mites) {
+        const dazed = m.dazed > 0;
+        ctx.save();
+        ctx.translate(m.x + MITE_W / 2, m.y + MITE_H);
+        ctx.scale(m.dir, 1);
+        for (let i = -1; i <= 1; i++) { // legs, curled up while dazed
+          const step = dazed ? 0 : Math.sin(time * 14 + i * 2) * 3;
+          shape(ctx, [[i * 9 - 3, -7], [i * 9 + step, 0], [i * 9 + 3, -7]], INK);
+        }
+        ctx.beginPath();
+        ctx.ellipse(0, -11, 17, 11, 0, Math.PI, 0);
+        ctx.lineTo(17, -6); ctx.lineTo(-17, -6); ctx.closePath();
+        ctx.fillStyle = dazed ? '#5a6480' : '#8c3550'; ctx.fill();
+        ctx.strokeStyle = dazed ? '#b9d8e0' : '#ffd0d8'; ctx.lineWidth = 1.5; ctx.stroke();
+        if (dazed) {
+          ctx.fillStyle = INK;
+          ctx.fillRect(7, -13, 7, 2);
+        } else {
+          glow(ctx, 11, -12, 9, '255, 120, 100', 0.8);
+          circle(ctx, 11, -12, 2.5, '#fff0d0');
+        }
+        ctx.restore();
+        if (dazed) { // circling sparks; they run out as it wakes
+          const sparks = Math.ceil(m.dazed / 2);
+          for (let i = 0; i < sparks; i++) {
+            const a = time * 5 + (i * Math.PI * 2) / sparks;
+            circle(ctx, m.x + MITE_W / 2 + Math.cos(a) * 16, m.y - 6 + Math.sin(a) * 4, 2.2, '#d9fbff');
+          }
+        }
+      }
+
+      for (const s of enemies.shades) {
+        if (s.gone) { // coming apart: a widening ring and scattering wisps
+          const left = s.fade / SHADE_FADE, out = 1 - left;
+          if (!left) continue;
+          glow(ctx, s.x, s.y, 34 + out * 30, '190, 90, 255', 0.6 * left);
+          circle(ctx, s.x, s.y, SHADE_R + out * 34, null, `rgba(233, 214, 255, ${left})`, 2);
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4 + out;
+            circle(ctx, s.x + Math.cos(a) * out * 40, s.y + Math.sin(a) * out * 40 - out * 14, 1 + 4 * left, `rgba(201, 166, 255, ${left})`);
+          }
+          continue;
+        }
+        const y = s.y + Math.sin(time * 3 + s.homeX) * 2;
+        glow(ctx, s.x, y, 34, '190, 90, 255', s.lit ? 0.2 : 0.55);
+        ctx.globalAlpha = s.lit ? 0.6 : 1;
+        ctx.beginPath();
+        ctx.arc(s.x, y - 2, SHADE_R, Math.PI, 0);
+        for (let i = 0; i <= 4; i++) { // ragged, drifting hem
+          const x = s.x + SHADE_R - (i * SHADE_R) / 2;
+          ctx.lineTo(x, y + (i % 2 ? 8 : 17) + Math.sin(time * 6 + i) * 2);
+        }
+        ctx.closePath();
+        ctx.fillStyle = '#140c28'; ctx.fill();
+        ctx.strokeStyle = '#c9a6ff'; ctx.lineWidth = 1.5; ctx.stroke();
+        circle(ctx, s.x - 5, y - 3, 2.4, '#f3e8ff');
+        circle(ctx, s.x + 5, y - 3, 2.4, '#f3e8ff');
+        ctx.globalAlpha = 1;
+      }
+    },
 
     back(ctx, camera, time) {
       ctx.drawImage(sky, 0, 0);
@@ -297,6 +432,60 @@ const art = (() => {
         }
       }
 
+      // Shafts of rising air: streaks climbing while the wind blows.
+      for (const v of objects.vents()) {
+        const [x, y, w, h] = v.rect;
+        const on = objects.windOn(v), foot = Math.min(y + h, level.height);
+        if (on) {
+          const air = ctx.createLinearGradient(0, y, 0, foot);
+          air.addColorStop(0, 'rgba(255, 224, 210, 0)');
+          air.addColorStop(1, 'rgba(255, 224, 210, 0.22)');
+          ctx.fillStyle = air;
+          ctx.fillRect(x, y, w, foot - y);
+        }
+        ctx.fillStyle = on ? 'rgba(255, 240, 230, 0.75)' : 'rgba(255, 240, 230, 0.16)';
+        for (let i = 0; i < w / 14; i++) {
+          const speed = on ? 180 + (i % 3) * 50 : 12;
+          const rise = (time * speed + i * 97) % (foot - y);
+          ctx.fillRect(x + 7 + i * 14 + Math.sin(time * 3 + i) * 3, foot - rise, 2, on ? 18 : 6);
+        }
+        for (let left = x + 6; left < x + w - 6; left += 16) { // grille
+          shape(ctx, [[left, foot - 2], [left + 10, foot - 2], [left + 8, foot + 4], [left + 2, foot + 4]], on ? '#ffd2bd' : '#6b5a6a', INK);
+        }
+      }
+
+      // Chimes and the bridges of sound they hold up.
+      for (const c of objects.chimes) {
+        const [x, y, w, h] = c.bridge ?? [0, 0, 0, 0]; // some only wake the wind
+        const ringing = c.left > 0;
+        const fading = ringing && c.left < 1.5 && Math.sin(time * 18) < 0;
+        if (ringing && c.bridge) {
+          ctx.globalAlpha = fading ? 0.35 : 1;
+          glow(ctx, x + w / 2, y + 6, w * 0.55, '255, 214, 130', 0.25);
+          for (let left = x; left < x + w; left += 40) {
+            shape(ctx, [[left + 2, y], [left + 38, y], [left + 34, y + h], [left + 6, y + h]], '#e9c46a', INK);
+          }
+          ctx.fillStyle = '#fff3cf';
+          ctx.fillRect(x + (w * (1 - c.left / c.time)) / 2, y + h + 5, (w * c.left) / c.time, 3); // time left
+          ctx.globalAlpha = 1;
+        } else {
+          for (let left = x + 20; left < x + w; left += 40) {
+            circle(ctx, left, y + 3, 1.8, `rgba(255, 224, 150, ${0.25 + 0.15 * Math.sin(time * 2 + left)})`);
+          }
+        }
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.y - 90);
+        ctx.lineTo(c.x, c.y - CHIME_R);
+        ctx.stroke();
+        const sway = ringing ? Math.sin(time * 16) * 4 * (c.left / c.time) : 0;
+        glow(ctx, c.x, c.y, ringing ? 60 : 30, '255, 214, 130', ringing ? 0.7 : 0.3);
+        shape(ctx, [[c.x - 7 + sway, c.y - 18], [c.x + 7 + sway, c.y - 18], [c.x + 15 + sway, c.y + 12], [c.x - 15 + sway, c.y + 12]],
+              ringing ? '#ffe9a8' : '#b9924a', INK);
+        circle(ctx, c.x + sway * 1.8, c.y + 18, 4, ringing ? '#fff6da' : '#d9b56a', INK);
+      }
+
       for (const door of objects.doors) {
         const s = objects.switches[door.switchIndex];
         const [x, y, w, h] = door.rect;
@@ -308,18 +497,31 @@ const art = (() => {
         ctx.fillStyle = s.pressed ? '#8fe3e8' : '#6b5a46';
         ctx.fillRect(sx + sw, sy + sh + 16, x - sx - sw + w / 2, 2);
 
-        if (door.open) { // only a faint outline is left
-          ctx.setLineDash([6, 6]);
-          ctx.strokeStyle = 'rgba(143, 227, 232, 0.6)';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(x, y, w, h);
-          ctx.setLineDash([]);
-        } else {
-          shape(ctx, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], '#7d6248', INK, 3);
-          ctx.fillStyle = '#c79a5b';
-          ctx.fillRect(x, y + 14, w, 5);
-          ctx.fillRect(x, y + h - 19, w, 5);
-          rune(ctx, x + w / 2, y + h / 2, 1, '#ffe3a3');
+        // The door slides up into the pillar, seen only inside its doorway.
+        const free = door.fromBehind, lift = door.lift, top = y - lift;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x - 3, y, w + 6, h + 3);
+        ctx.clip();
+        // Green when it will open for you without its plate.
+        if (free) glow(ctx, x + w / 2, top + h / 2, 70, '120, 240, 170', 0.35);
+        shape(ctx, [[x, top], [x + w, top], [x + w, top + h], [x, top + h]], free ? '#3f8f6d' : '#7d6248', INK, 3);
+        ctx.fillStyle = free ? '#9ff0c4' : '#c79a5b';
+        ctx.fillRect(x, top + 14, w, 5);
+        ctx.fillRect(x, top + h - 9, w, 5);
+        rune(ctx, x + w / 2, top + h / 2, 1, free ? '#e4fff0' : '#ffe3a3');
+        ctx.restore();
+
+        // Dust thrown out to both sides when it slams.
+        const since = time - door.slammedAt;
+        if (since < 0.8) {
+          const age = since / 0.8, spread = 1 - (1 - age) ** 2;
+          for (let i = 0; i < 14; i++) {
+            const side = i % 2 ? 1 : -1, reach = 10 + ((i * 17) % 44);
+            const px = x + w / 2 + side * (w / 2 + reach * spread);
+            const py = y + h - 4 - spread * ((i * 7) % 20);
+            circle(ctx, px, py, 3 + (i % 4) + 4 * spread, `rgba(198, 184, 160, ${0.6 * (1 - age)})`);
+          }
         }
       }
 
@@ -328,7 +530,11 @@ const art = (() => {
         if (s.pressed) glow(ctx, x + w / 2, y + h, w * 0.8, '143, 227, 232', 0.45);
         const top = s.pressed ? y + h - 3 : y;
         shape(ctx, [[x + 5, top], [x + w - 5, top], [x + w, y + h], [x, y + h]],
-              s.pressed ? '#8fe3e8' : '#c79a5b', INK);
+              s.pressed ? '#8fe3e8' : s.still ? '#9a7ac8' : '#c79a5b', INK);
+        if (s.still && !s.pressed) {
+          glow(ctx, x + w / 2, y + 2, 26, '190, 150, 255', 0.5);
+          rune(ctx, x + w / 2, y + 22, 0, '#d8c4ff');
+        }
       }
 
       if (!objects.memoryFound) { // a golden shard waiting on the last ledge
@@ -339,12 +545,54 @@ const art = (() => {
       }
     },
 
-    // A checkpoint in this style: a post with a lamp that lights up when reached.
-    lamp(ctx, x, y, active) {
-      if (active) glow(ctx, x + 2, y - 34, 34, '143, 227, 232', 0.5);
-      ctx.fillStyle = INK;
-      ctx.fillRect(x, y - 28, 4, 28);
-      circle(ctx, x + 2, y - 33, 6, active ? '#d9fbff' : '#4a5d70', INK);
+    // A checkpoint: a stone light shrine. Cold until touched, then it keeps a
+    // flame, tall and bright for the one you will return to.
+    lamp(ctx, x, y, active, litAt, time) {
+      const cx = x + 12, reached = litAt !== undefined;
+      if (active) {
+        const beam = ctx.createLinearGradient(0, y - 170, 0, y - 50);
+        beam.addColorStop(0, 'rgba(143, 227, 232, 0)');
+        beam.addColorStop(1, 'rgba(143, 227, 232, 0.35)');
+        ctx.fillStyle = beam;
+        ctx.fillRect(cx - 12, y - 170, 24, 120);
+        glow(ctx, cx, y - 56, 62, '143, 227, 232', 0.6 + 0.08 * Math.sin(time * 4));
+      }
+      const stone = reached ? '#8ea9bd' : '#5b6b80';
+      shape(ctx, [[cx - 18, y], [cx - 14, y - 8], [cx + 14, y - 8], [cx + 18, y]], stone, INK);       // base
+      shape(ctx, [[cx - 6, y - 8], [cx - 4, y - 36], [cx + 4, y - 36], [cx + 6, y - 8]], stone, INK); // pillar
+      shape(ctx, [[cx - 17, y - 46], [cx + 17, y - 46], [cx + 9, y - 35], [cx - 9, y - 35]], stone, INK); // bowl
+      if (reached) {
+        const h = (active ? 30 : 14) + Math.sin(time * 9 + x) * (active ? 3 : 1);
+        const w = active ? 11 : 6;
+        const flame = (width, height, color) => {
+          ctx.beginPath();
+          ctx.moveTo(cx, y - 46 - height);
+          ctx.quadraticCurveTo(cx + width, y - 46 - height * 0.35, cx, y - 45);
+          ctx.quadraticCurveTo(cx - width, y - 46 - height * 0.35, cx, y - 46 - height);
+          ctx.fillStyle = color;
+          ctx.fill();
+        };
+        flame(w * 1.5, h, '#5fd0d8');
+        flame(w * 0.8, h * 0.6, '#f2ffff');
+      } else { // an empty, faintly beckoning ember
+        circle(ctx, cx, y - 58, 7, null, `rgba(191, 246, 246, ${0.3 + 0.25 * Math.sin(time * 3)})`, 2);
+      }
+
+      const since = reached ? time - litAt : 9;
+      if (active && since < 1.8) { // flare and announcement when first touched
+        ctx.globalAlpha = Math.max(0, 1 - since / 0.7);
+        circle(ctx, cx, y - 56, 12 + since * 90, null, '#d9fbff', 3);
+        ctx.globalAlpha = Math.min(1, (1.8 - since) / 0.5);
+        ctx.font = '600 17px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = INK;
+        ctx.strokeText('Checkpoint saved', cx, y - 100 - since * 14);
+        ctx.fillStyle = '#d9fbff';
+        ctx.fillText('Checkpoint saved', cx, y - 100 - since * 14);
+        ctx.textAlign = 'left';
+        ctx.globalAlpha = 1;
+      }
     },
 
     // The hero, feet on the bottom of the collision box. Poses: idle, run,

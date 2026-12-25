@@ -4,7 +4,6 @@ const input = (() => {
   const JUMP = ['Space', 'KeyW', 'ArrowUp'];
   const down = new Set();
   let jumpPressed = false;
-  let restartPressed = false;
   let throwPressed = false;
   let recallPressed = false;
   let mouse = null; // position in canvas pixels
@@ -61,7 +60,6 @@ const input = (() => {
   function press(code) {
     if (down.has(code)) return;
     if (JUMP.includes(code)) jumpPressed = true;
-    if (code === 'KeyR') restartPressed = true;
     down.add(code);
   }
 
@@ -109,7 +107,6 @@ const input = (() => {
     if ([...LEFT, ...RIGHT, ...JUMP].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
     if (JUMP.includes(e.code)) jumpPressed = true;
-    if (e.code === 'KeyR') restartPressed = true;
     if (e.code === 'KeyE') recallPressed = true;
     down.add(e.code);
   });
@@ -125,12 +122,11 @@ const input = (() => {
     get aiming() { return mouseInUse || aimFinger !== null; },
     clear() {
       down.clear();
-      jumpPressed = restartPressed = throwPressed = recallPressed = false;
+      jumpPressed = throwPressed = recallPressed = false;
     },
     consumeThrow() { const v = throwPressed; throwPressed = false; return v; },
     consumeRecall() { const v = recallPressed; recallPressed = false; return v; },
     // "consume" returns true once per key press.
     consumeJump() { const v = jumpPressed; jumpPressed = false; return v; },
-    consumeRestart() { const v = restartPressed; restartPressed = false; return v; },
   };
 })();

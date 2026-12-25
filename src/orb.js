@@ -34,7 +34,7 @@ const orb = {
     if (Math.hypot(point.x - mouseX, point.y - mouseY) > ORB_REST_RADIUS + 4) return null;
 
     // Aiming at or just above a pressure plate locks the ring onto its middle.
-    for (const [sx, sy, sw, sh] of level.switches) {
+    for (const [sx, sy, sw, sh] of level.switches.filter((_, i) => !level.stillSeals.includes(i))) {
       const rest = sy + sh - ORB_REST_RADIUS;
       if (point.x > sx - 8 && point.x < sx + sw + 8 && point.y <= rest && point.y > rest - 24) {
         point.x = sx + sw / 2;

@@ -1,0 +1,197 @@
+// The creatures, built from the data in level.js.
+// Mite: walks back and forth. A thrown orb dazes it; a dazed mite is harmless
+// and still enough to weigh down a seal. A resting orb turns it around.
+// Shade: drifts after the hero inside its own territory. It cannot enter the
+// light of a resting orb or of the lit checkpoint lamp. A thrown orb banishes
+// it until the hero next starts from a checkpoint.
+// Moth: flutters across its patch, but flies to any resting orb it can see and
+// stays on it until the orb leaves. Walls don't stop it.
+// A swarm is many moths: too tall to jump, until light draws it into a ball.
+// Magpie: an orb left in sight for too long is snatched and carried to its
+// perch. Recalling frees the orb; a thrown orb sends the bird reeling.
+const MITE_W = 34, MITE_H = 22;
+const MITE_SPEED = 60;
+const MITE_DAZE = 6;     // seconds
+const SHADE_R = 14;
+const SHADE_SPEED = 60;
+const SHADE_FADE = 0.6;   // seconds a banished shade takes to disappear
+const SHADE_AIM = 12;     // how far a throw may miss and still banish
+const LAMP_LIGHT = 100;   // your lit checkpoint shrine is a safe spot
+
+const MOTH_R = 22;
+const MOTH_SIGHT = 360;  // how far off it notices a resting orb
+const MOTH_DRIFT = 55;   // patrol speed
+const MOTH_EAGER = 130;  // speed towards light
+const MOTH_RETURN = 110;
+
+const SWARM_HALF_WIDTH = 18; // also half the height of a gathered ball
+const SWARM_GATHER = 160;    // how fast a swarm closes up or spreads out
+const BIRD_R = 16;
+const BIRD_PATIENCE = 1.8; // seconds an orb can lie in sight
+const BIRD_SWOOP = 300;
+const BIRD_CARRY = 170;
+const BIRD_DAZE = 8;       // seconds after being struck
+
+function keepOut(s, x, y, radius) {
+  const reach = radius + SHADE_R;
+  const away = Math.hypot(s.x - x, s.y - y);
+  if (away >= reach) return;
+  const nx = away ? (s.x - x) / away : 0, ny = away ? (s.y - y) / away : -1;
+  s.x = x + nx * reach;
+  s.y = y + ny * reach;
+  s.lit = true;
+}
+
+const enemies = {
+  mites: [],
+  shades: [],
+  moths: [],
+  magpies: [],
+  snatches: 0, // swoops so far, for the sound
+  wasFlying: false, // so a throw that stops right on a shade still counts
+
+  // Everyone back to where they started.
+  reset() {
+    this.wasFlying = false;
+    this.mites = level.mites.map((m) => ({
+      x: m.x, y: m.floor - MITE_H, min: m.range[0], max: m.range[1], dir: -1, dazed: 0,
+    }));
+    this.shades = level.shades.map((s) => ({
+      x: s.x, y: s.y, homeX: s.x, homeY: s.y, min: s.range[0], max: s.range[1], lit: false,
+      gone: false, fade: 0,
+    }));
+    this.magpies = level.magpies.map((b) => ({
+      x: b.x, y: b.y, homeX: b.x, homeY: b.y, sight: b.sight,
+      state: 'perch', watch: 0, dazed: 0, facing: -1,
+    }));
+    this.moths = level.moths.map((m) => {
+      const swarm = m.top !== undefined;
+      const y = swarm ? (m.top + m.floor) / 2 : m.y;
+      const tall = swarm ? (m.floor - m.top) / 2 : 0; // half its height at rest
+      return { x: m.x, y, homeY: y, min: m.range[0], max: m.range[1], dir: 1, lured: false,
+               swarm, tall, half: tall };
+    });
+  },
+
+  updateMagpie(b, dt, thrown) {
+    const fly = (x, y, speed) => {
+      const dist = Math.hypot(x - b.x, y - b.y);
+      if (dist < 1) return true;
+      const step = Math.min(dist, speed * dt);
+      b.facing = Math.sign(x - b.x) || b.facing;
+      b.x += ((x - b.x) / dist) * step;
+      b.y += ((y - b.y) / dist) * step;
+      return step === dist;
+    };
+
+    if (thrown && b.dazed <= 0 && Math.hypot(orb.x - b.x, orb.y - b.y) < ORB_FLY_RADIUS + BIRD_R + 12) {
+      b.dazed = BIRD_DAZE;
+      b.watch = 0;
+      b.state = 'perch';
+    }
+    if (b.dazed > 0) { // harmless, limping home
+      b.dazed = Math.max(0, b.dazed - dt);
+      fly(b.homeX, b.homeY, BIRD_CARRY);
+      return;
+    }
+
+    const lying = orb.state === 'resting';
+    if (b.state !== 'perch' && !lying) b.state = 'perch'; // the orb got away
+    if (b.state === 'perch') {
+      fly(b.homeX, b.homeY, BIRD_CARRY);
+      const seen = lying && Math.hypot(orb.x - b.homeX, orb.y - b.homeY) <= b.sight;
+      b.watch = seen ? b.watch + dt : 0;
+      if (b.watch >= BIRD_PATIENCE) { b.state = 'swoop'; this.snatches++; }
+    } else if (b.state === 'swoop') {
+      fly(orb.x, orb.y - 18, BIRD_SWOOP);
+      if (Math.hypot(orb.x - b.x, orb.y - 18 - b.y) < 6) b.state = 'carry';
+    } else {
+      fly(b.homeX, b.homeY, BIRD_CARRY);
+      Object.assign(orb, { x: b.x, y: b.y + 18 });
+    }
+    if (playerOverlaps([b.x - 12, b.y - 10, 24, 20])) player.hurt();
+  },
+
+  update(dt) {
+    for (const m of this.mites) {
+      const rect = [m.x, m.y, MITE_W, MITE_H];
+      if (orb.state === 'flying' && m.dazed <= 0 && touches(orb, ...rect)) {
+        m.dazed = MITE_DAZE;
+        orb.goal = null; // it bounces off and falls
+        orb.vx *= -0.25;
+        orb.vy = -150;
+      }
+      if (m.dazed > 0) {
+        m.dazed = Math.max(0, m.dazed - dt);
+        continue;
+      }
+      if (orb.state === 'resting' && touches(orb, ...rect)) m.dir = m.x + MITE_W / 2 < orb.x ? -1 : 1;
+      m.x += m.dir * MITE_SPEED * dt;
+      if (m.x <= m.min) { m.x = m.min; m.dir = 1; }
+      if (m.x >= m.max - MITE_W) { m.x = m.max - MITE_W; m.dir = -1; }
+      if (playerOverlaps([m.x + 3, m.y + 4, MITE_W - 6, MITE_H - 4])) player.hurt();
+    }
+
+    const thrown = orb.state === 'flying' || (this.wasFlying && orb.state === 'resting');
+    this.wasFlying = orb.state === 'flying';
+    for (const s of this.shades) {
+      if (!s.gone && thrown && Math.hypot(orb.x - s.x, orb.y - s.y) < ORB_FLY_RADIUS + SHADE_R + SHADE_AIM) {
+        s.gone = true;
+        s.fade = SHADE_FADE;
+      }
+      if (s.gone) {
+        s.fade = Math.max(0, s.fade - dt);
+        continue;
+      }
+      const cx = player.x + player.w / 2, cy = player.y + player.h / 2;
+      const hunting = !player.dead && cx > s.min && cx < s.max;
+      const tx = hunting ? cx : s.homeX, ty = hunting ? cy : s.homeY;
+      const dist = Math.hypot(tx - s.x, ty - s.y);
+      if (dist > 1) {
+        const step = Math.min(dist, SHADE_SPEED * dt);
+        s.x += ((tx - s.x) / dist) * step;
+        s.y += ((ty - s.y) / dist) * step;
+      }
+      // Light pushes it back to the edge of the glow: the lit lamp, then the orb.
+      s.lit = false;
+      keepOut(s, player.checkpoint.x + 2, player.checkpoint.y - 33, LAMP_LIGHT);
+      if (orb.state === 'resting') keepOut(s, orb.x, orb.y, config.lightRadius);
+      if (playerOverlaps([s.x - 10, s.y - 10, 20, 20])) player.hurt();
+    }
+
+    for (const b of this.magpies) this.updateMagpie(b, dt, thrown);
+
+    for (const m of this.moths) {
+      m.lured = orb.state === 'resting' && Math.hypot(orb.x - m.x, orb.y - m.y) <= MOTH_SIGHT;
+      const home = Math.max(m.min, Math.min(m.x, m.max));
+      const away = !m.lured && (home !== m.x || m.y !== m.homeY);
+      if (m.lured || away) {
+        const tx = m.lured ? orb.x : home, ty = m.lured ? orb.y : m.homeY;
+        const dist = Math.hypot(tx - m.x, ty - m.y);
+        const step = Math.min(dist, (m.lured ? MOTH_EAGER : MOTH_RETURN) * dt);
+        if (dist > 0) {
+          m.x += ((tx - m.x) / dist) * step;
+          m.y += ((ty - m.y) / dist) * step;
+        }
+      } else {
+        m.x += m.dir * MOTH_DRIFT * dt;
+        if (m.x <= m.min) { m.x = m.min; m.dir = 1; }
+        if (m.x >= m.max) { m.x = m.max; m.dir = -1; }
+      }
+      if (m.swarm) {
+        // It only spreads out again once it is back where it belongs.
+        const home = !m.lured && m.y === m.homeY && m.x >= m.min && m.x <= m.max;
+        const want = home ? m.tall : SWARM_HALF_WIDTH;
+        const change = SWARM_GATHER * dt;
+        m.half += Math.max(-change, Math.min(change, want - m.half));
+        if (playerOverlaps([m.x - SWARM_HALF_WIDTH + 3, m.y - m.half + 3,
+                            2 * SWARM_HALF_WIDTH - 6, 2 * m.half - 3])) player.hurt();
+        continue;
+      }
+      // Its body is round, so measure from the nearest point of the hero.
+      const nearX = Math.max(player.x, Math.min(m.x, player.x + player.w));
+      const nearY = Math.max(player.y, Math.min(m.y, player.y + player.h));
+      if (!player.dead && Math.hypot(m.x - nearX, m.y - nearY) < MOTH_R - 6) player.hurt();
+    }
+  },
+};

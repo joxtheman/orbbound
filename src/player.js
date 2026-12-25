@@ -1,3 +1,6 @@
+const WIND_SPEED = 280; // how fast rising air carries the hero
+const WIND_PULL = 2600; // and how quickly it takes hold
+
 const player = {
   w: 24,
   h: 36,
@@ -9,27 +12,47 @@ const player = {
   grounded: false,
   coyote: 0, // time left to jump after leaving a ledge
   buffer: 0, // time left that an early jump press is remembered
-  stun: 0,   // time left without control after the orb blocks a hit
   dead: 0,   // time left before respawning after breaking apart
   checkpoint: { x: level.spawn.x, y: level.spawn.y + 40 }, // feet position
+  lit: new Map(), // shrines reached in this level, and when (for the flare)
 
   respawn() {
     this.x = this.checkpoint.x;
     this.y = this.checkpoint.y - this.h;
     this.vx = this.vy = 0;
-    this.coyote = this.buffer = this.stun = this.dead = 0;
+    this.coyote = this.buffer = this.dead = 0;
     this.grounded = false;
     orb.reset();
+    enemies.reset();
+    objects.resetChimes();
   },
 
-  // Every death waits this long before the hero is back at the checkpoint.
+  // Start the current level from its beginning.
+  reset() {
+    this.checkpoint = { x: level.spawn.x, y: level.spawn.y + 40 };
+    this.facing = 1;
+    this.lit = new Map();
+    this.respawn();
+  },
+
+  // Every death waits this long before the hero is back at a checkpoint: the
+  // one closest to where they fell, out of the level start and lit shrines.
   die() {
     this.dead = 1.3;
+    const start = { x: level.spawn.x, y: level.spawn.y + 40 };
+    const distance = (c) => Math.abs(c.x - this.x);
+    this.checkpoint = [start, ...this.lit.keys()]
+      .reduce((best, c) => (distance(c) < distance(best) ? c : best));
+  },
+
+  // One touch of a spike or a creature breaks the hero, with or without the orb.
+  hurt() {
+    if (this.dead) return;
+    debris.burst(this.x, this.y, this.w, this.h); // break into cubes
+    this.die();
   },
 
   update(dt) {
-    const restart = input.consumeRestart(); // R can't cut a death short
-    if (restart && !this.dead) this.respawn();
     if (this.dead) {
       input.consumeJump(); // don't remember presses made while broken
       this.dead = Math.max(0, this.dead - dt);
@@ -38,12 +61,11 @@ const player = {
     }
 
     // Horizontal
-    this.stun = Math.max(0, this.stun - dt);
-    const dir = this.stun ? 0 : input.direction;
+    const dir = input.direction;
     if (dir) this.facing = dir;
     let accel = config.airAccel;
     if (this.grounded) accel = dir ? config.groundAccel : config.groundDecel;
-    if (!this.stun) this.vx = approach(this.vx, dir * config.runSpeed, accel * dt);
+    this.vx = approach(this.vx, dir * config.runSpeed, accel * dt);
 
     // Jump timers
     this.coyote = this.grounded ? config.coyoteTime : Math.max(0, this.coyote - dt);
@@ -54,36 +76,37 @@ const player = {
     const gravity = (2 * config.jumpHeight) / config.timeToApex ** 2;
     const wantsJump = pressed || this.buffer > 0;
     const canJump = this.grounded || this.coyote > 0;
-    if (wantsJump && canJump && !this.stun) {
+    if (wantsJump && canJump) {
       this.vy = -(2 * config.jumpHeight) / config.timeToApex;
       this.coyote = this.buffer = 0;
     }
 
     let multiplier = 1;
     if (this.vy > 0) multiplier = config.fallGravity;
-    else if (!input.jumpHeld && !this.stun) multiplier = config.releaseGravity;
-    this.vy = Math.min(this.vy + gravity * multiplier * dt, config.maxFallSpeed);
+    else if (!input.jumpHeld) multiplier = config.releaseGravity;
+    // Rising air overrules gravity while any part of the hero is in it.
+    const inWind = level.vents.some((v) => objects.windOn(v) && playerOverlaps(v.rect));
+    this.vy = inWind ? approach(this.vy, -WIND_SPEED, WIND_PULL * dt)
+                     : Math.min(this.vy + gravity * multiplier * dt, config.maxFallSpeed);
 
     this.move(this.vx * dt, 0);
     this.grounded = false;
     this.move(0, this.vy * dt);
 
-    // With the orb in hand it takes the hit and throws the hero back.
-    // Without it, one touch breaks the hero apart.
     for (const rect of level.hazards) {
-      if (!playerOverlaps(rect)) continue;
-      if (orb.state !== 'held') {
-        debris.burst(this.x, this.y, this.w, this.h); // break into cubes
-        return this.die();
-      }
-      this.vx = -this.facing * config.runSpeed;
-      this.vy = -500;
-      this.stun = 0.35;
-      this.grounded = false;
+      if (playerOverlaps(rect)) this.hurt();
     }
+    if (this.dead) return;
 
+    // Each shrine stands on an invisible upright line. Crossing it at any height,
+    // walking or jumping, makes that shrine your return point. Each one saves
+    // only once, so walking back past an old shrine changes nothing.
     for (const c of level.checkpoints) {
-      if (this.grounded && this.x >= c.x && this.y + this.h === c.y) this.checkpoint = c;
+      const line = c.x + 12; // the middle of the shrine
+      if (this.lit.has(c) || this.x > line || this.x + this.w < line) continue;
+      this.checkpoint = c;
+      this.lit.set(c, clock);
+      sound.play('checkpoint');
     }
     if (this.y > level.height) this.die(); // fell down a pit
   },

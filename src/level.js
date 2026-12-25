@@ -1,6 +1,8 @@
-// Grey-box level. Rectangles are [x, y, width, height] in pixels.
-// Four rooms, left to right.
-const level = {
+// All levels. Rectangles are [x, y, width, height] in pixels, rooms run left to right.
+
+// Level 1: the orb. Move, throw, press plates, reveal paths.
+const LEVEL_1 = {
+  name: 'The Waking Road',
   width: 5640,
   height: 540,
   spawn: { x: 80, y: 400 },
@@ -49,15 +51,8 @@ const level = {
     [4580, 440, 90, 16],
   ],
   checkpoints: [
-    { x: 620, y: 440 },
-    { x: 1130, y: 440 },
-    { x: 1470, y: 440 }, // room 2 start
-    { x: 2000, y: 440 }, // past the door
-    { x: 2430, y: 440 }, // room 3 start
-    { x: 3110, y: 440 }, // island
-    { x: 3750, y: 440 }, // room 3 end
-    { x: 3990, y: 440 }, // room 4 start
-    { x: 4960, y: 440 }, // past the last door
+    { x: 2430, y: 440 }, // before the pits
+    { x: 3990, y: 440 }, // before the final puzzle
   ],
   signs: [
     { x: 40, y: 300, text: 'Move and jump' },
@@ -71,8 +66,224 @@ const level = {
     { x: 2440, y: 260, text: 'What can your light show you?' },
     { x: 3090, y: 230, text: 'The light moves with the orb' },
     { x: 3970, y: 230, text: 'One orb. Can it do two jobs at once?' },
-    { x: 4700, y: 230, text: 'Without your orb,' },
-    { x: 4700, y: 255, text: 'one touch sends you back' },
+    { x: 4700, y: 230, text: 'Careful now.' },
+    { x: 4700, y: 255, text: 'One touch breaks you.' },
     { x: 5220, y: 220, text: 'One last climb' },
   ],
 };
+
+// Level 2: creatures. Daze mites, borrow their weight, hold shades back with light.
+const LEVEL_2 = {
+  name: 'The Sunken Archive',
+  theme: {
+    sky: ['#1c1430', '#4a3a63', '#241b38'],
+    far: '#564a78', window: '#453b62',
+    stone: '#3c3260', line: '#2a2244', mark: '#b39ad0',
+    ground: ['#6a5a8a', '#3b3058'],
+    moss: '#4f8f96', mossTop: '#b8f4ee',
+  },
+  width: 5600,
+  height: 540,
+  spawn: { x: 80, y: 400 },
+  solids: [
+    [-40, 0, 40, 540],
+    // Room 1: meet the mite
+    [0, 440, 1150, 100],
+    [480, 400, 40, 40], [940, 400, 40, 40], // its pen
+    // Room 2: the still seal
+    [1290, 440, 1510, 100],
+    [1640, 400, 40, 40], [2080, 400, 40, 40],
+    [2355, -600, 60, 940],
+    // Room 3: the shade over two pits
+    [3060, 440, 130, 100], // island
+    // Room 4: everything together
+    [3450, 440, 2150, 100],
+    [4030, 400, 40, 40], [4500, 400, 40, 40],
+    [4725, -600, 60, 940],
+    [5200, 300, 400, 140], // last ledge: needs the orb as a step
+    [5600, 0, 40, 540],
+  ],
+  switches: [[1840, 432, 80, 8], [4240, 432, 80, 8]],
+  stillSeals: [0, 1], // these open only for a dazed mite
+  doors: [
+    { rect: [2370, 340, 30, 100], switchIndex: 0 },
+    { rect: [4740, 340, 30, 100], switchIndex: 1 },
+  ],
+  hazards: [],
+  hidden: [[2890, 440, 90, 16], [3280, 440, 90, 16]],
+  mites: [
+    { x: 760, floor: 440, range: [530, 930] },
+    { x: 1980, floor: 440, range: [1690, 2070] },
+    { x: 4400, floor: 440, range: [4080, 4490] },
+    { x: 5080, floor: 440, range: [5030, 5200] },
+  ],
+  shades: [
+    { x: 3300, y: 300, range: [2640, 3640] },
+    { x: 4420, y: 240, range: [3940, 4700] },
+  ],
+  memory: {
+    rect: [5500, 268, 20, 24],
+    text: 'You once taught this whole city to read by the light you carry.',
+  },
+  checkpoints: [
+    { x: 2600, y: 440 }, // before the shade, clear of the door
+    { x: 3660, y: 440 }, // before the final puzzle
+    { x: 4945, y: 440 }, // before the last mite, clear of the door
+  ],
+  signs: [
+    { x: 40, y: 300, text: 'Something else is awake down here.' },
+    { x: 500, y: 250, text: 'Throw your orb at it to daze it.' },
+    { x: 1360, y: 230, text: 'This seal opens only for' },
+    { x: 1360, y: 255, text: 'something heavy that stays still.' },
+    { x: 2480, y: 230, text: 'A shade. It cannot bear the light' },
+    { x: 2480, y: 255, text: 'of a resting orb.' },
+    { x: 2480, y: 290, text: 'Or throw the orb right at it.' },
+    { x: 3660, y: 230, text: 'A dazed mite stays dazed' },
+    { x: 3660, y: 255, text: 'after you call your orb back.' },
+    { x: 4830, y: 200, text: 'Mites turn back from a resting orb.' },
+  ],
+};
+
+// Level 3: strike chimes to raise bridges, and use your light to lure moths.
+const LEVEL_3 = {
+  name: 'The Chime Gardens',
+  theme: {
+    sky: ['#0f2430', '#2f6163', '#173038'],
+    far: '#3f7a72', window: '#32645f',
+    stone: '#2b4a4c', line: '#1c3335', mark: '#d9c48a',
+    ground: ['#587a68', '#2d463e'],
+    moss: '#a8893f', mossTop: '#f3dc92',
+  },
+  width: 5500,
+  height: 540,
+  spawn: { x: 80, y: 400 },
+  solids: [
+    [-40, 0, 40, 540],
+    // Room 1: meet the chime
+    [0, 440, 600, 100],
+    // Room 2: meet the moth, in a passage too low to jump it
+    [1040, 440, 1180, 100],
+    [1500, -600, 200, 940],
+    // Rooms 3 and 4
+    [2660, 440, 1840, 100],
+    [3860, 300, 80, 14],     // perch, high above the floor
+    [4245, -600, 60, 940],   // wall above the door
+    // Last crossing
+    [4940, 440, 560, 100],
+    [5100, 300, 400, 140],
+    [5500, 0, 40, 540],
+  ],
+  switches: [[3875, 292, 50, 8]],
+  doors: [{ rect: [4260, 340, 30, 100], switchIndex: 0 }],
+  hazards: [],
+  hidden: [],
+  // A struck chime holds its bridge up for `time` seconds.
+  chimes: [
+    { x: 820, y: 290, time: 6, bridge: [600, 440, 440, 14] },
+    { x: 2440, y: 250, time: 7, bridge: [2220, 440, 440, 14] },
+    { x: 4720, y: 260, time: 3.2, bridge: [4500, 440, 440, 14] },
+  ],
+  moths: [
+    // `top` makes a swarm: a cloud from that height down to the floor.
+    { x: 1600, top: 340, floor: 440, range: [1520, 1680] },
+    { x: 2440, top: 250, floor: 440, range: [2320, 2560] },
+    { x: 4120, top: 250, floor: 440, range: [4040, 4200] },
+  ],
+  memory: {
+    rect: [5400, 268, 20, 24],
+    text: 'Your sister hung these chimes so you would always know the way back.',
+  },
+  checkpoints: [
+    { x: 2050, y: 440 }, // before the moth on the bridge
+    { x: 3500, y: 440 }, // before the door
+    { x: 4465, y: 440 }, // before the last crossing
+  ],
+  signs: [
+    { x: 40, y: 300, text: 'These gardens still ring.' },
+    { x: 360, y: 210, text: 'Strike the chime with your orb.' },
+    { x: 360, y: 235, text: 'Cross while it sings.' },
+    { x: 1100, y: 230, text: 'Moths. They love light' },
+    { x: 1100, y: 255, text: 'more than they love you.' },
+    { x: 1100, y: 290, text: 'Hang your orb high.' },
+    { x: 1950, y: 210, text: 'Ring first. Then lure.' },
+    { x: 3560, y: 230, text: 'One throw. Two gifts.' },
+    { x: 4330, y: 200, text: 'This chime is short. Run.' },
+  ],
+};
+
+// Level 4: ride the wind, and don't leave your orb where the magpie can see it.
+const LEVEL_4 = {
+  name: 'The Wind Stair',
+  theme: {
+    sky: ['#2a1a2e', '#a35d6a', '#3a2438'],
+    far: '#7d5570', window: '#66445d',
+    stone: '#4c3a52', line: '#33263a', mark: '#f0c2b0',
+    ground: ['#8a6a78', '#4a3648'],
+    moss: '#b9776a', mossTop: '#ffd2bd',
+  },
+  width: 5400,
+  height: 540,
+  spawn: { x: 80, y: 400 },
+  solids: [
+    [-40, 0, 40, 540],
+    // Room 1: meet the wind
+    [0, 440, 700, 100],
+    [700, 240, 320, 300],    // too high to jump
+    // Room 2: wind that needs a plate
+    [1020, 440, 1100, 100],
+    // Room 3: meet the magpie
+    [2560, 440, 940, 100],
+    [3245, -600, 60, 940],   // wall above the door
+    // Rooms 4 and 5
+    [3960, 440, 940, 100],
+    [4900, 200, 500, 340],   // the top of the stair
+    [5400, 0, 40, 540],
+  ],
+  switches: [[1850, 432, 60, 8], [2980, 432, 60, 8], [3360, 432, 60, 8]],
+  doors: [{ rect: [3260, 340, 30, 100], switchIndex: 1 }],
+  hazards: [],
+  hidden: [],
+  // Shafts of rising air. One with a `plate` or a `chime` only blows while
+  // that is held down or ringing.
+  vents: [
+    { rect: [610, 180, 90, 260] },
+    { rect: [2290, 190, 160, 350], plate: 0 },
+    { rect: [3670, 180, 180, 360], plate: 2 },
+    { rect: [4780, 140, 120, 300], chime: 0 },
+  ],
+  chimes: [{ x: 4600, y: 270, time: 8 }],
+  magpies: [
+    { x: 3080, y: 220, sight: 320 },
+    { x: 3640, y: 130, sight: 480 },
+  ],
+  moths: [{ x: 4830, y: 300, range: [4800, 4870] }],
+  memory: {
+    rect: [5300, 168, 20, 24],
+    text: 'From the top of this stair you watched every window light up, one by one.',
+  },
+  checkpoints: [
+    { x: 2650, y: 440 }, // before the magpie
+    { x: 3465, y: 440 }, // before the stolen wind
+    { x: 4050, y: 440 }, // before the last climb
+  ],
+  signs: [
+    { x: 40, y: 300, text: 'The stair breathes here.' },
+    { x: 380, y: 160, text: 'Step into the wind.' },
+    { x: 1500, y: 230, text: 'This wind sleeps' },
+    { x: 1500, y: 255, text: 'until something holds the plate.' },
+    { x: 2640, y: 180, text: 'A magpie. It takes a light' },
+    { x: 2640, y: 205, text: 'left lying too long. Be quick.' },
+    { x: 3330, y: 230, text: 'Shoo it with a throw first.' },
+    { x: 4120, y: 230, text: 'Wake the wind. Move the moth.' },
+  ],
+};
+
+const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4];
+
+// The level being played. loadLevel fills it with a fresh copy.
+const level = {};
+function loadLevel(index) {
+  Object.assign(level, { theme: {}, mites: [], shades: [], moths: [], chimes: [], vents: [], magpies: [], stillSeals: [] }, LEVELS[index],
+    { index, solids: [...LEVELS[index].solids] }); // doors add to solids, so copy it
+}
+loadLevel(0);

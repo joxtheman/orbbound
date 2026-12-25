@@ -83,6 +83,19 @@ const sound = (() => {
       tone(c, d, 'sine', 1100, 420, 0, 0.3, 0.14);
       tone(c, d, 'triangle', 740, 300, 0.05, 0.28, 0.08);
     },
+    banish(c, d) { // a sigh that thins out into nothing
+      hiss(c, d, 2600, 260, 0, 0.6, 0.6);
+      tone(c, d, 'sine', 620, 90, 0, 0.55, 0.3);
+      tone(c, d, 'triangle', 1240, 310, 0.05, 0.45, 0.12);
+    },
+    checkpoint(c, d) { // a warm bell as the shrine catches light
+      hiss(c, d, 400, 1600, 0, 0.3, 0.25);
+      [392, 587, 784].forEach((note, i) => tone(c, d, 'sine', note, note, i * 0.09, 0.9, 0.22));
+    },
+    daze(c, d) {
+      tone(c, d, 'square', 320, 90, 0, 0.14, 0.25);
+      tone(c, d, 'sine', 900, 500, 0.08, 0.3, 0.18);
+    },
     throw(c, d) {
       hiss(c, d, 500, 2600, 0, 0.22, 0.7);
       tone(c, d, 'sine', 420, 760, 0, 0.18, 0.3);
@@ -91,14 +104,33 @@ const sound = (() => {
       tone(c, d, 'sine', 880, 1320, 0, 0.16, 0.45);
       tone(c, d, 'triangle', 1760, 1760, 0.04, 0.22, 0.2);
     },
+    chime(c, d) { // a struck bell with a long tail
+      [660, 990, 1320, 1760].forEach((note, i) => tone(c, d, 'sine', note, note * 0.995, i * 0.02, 1.6 - i * 0.25, 0.3 / (i + 1)));
+    },
+    gust(c, d) { // wind waking in a shaft
+      hiss(c, d, 300, 1500, 0, 0.9, 0.5);
+    },
+    squawk(c, d) {
+      tone(c, d, 'sawtooth', 900, 520, 0, 0.12, 0.2);
+      tone(c, d, 'sawtooth', 980, 460, 0.14, 0.16, 0.2);
+    },
+    rust(c, d) { // one heave of an old iron door; repeated while it moves
+      hiss(c, d, 190 + Math.random() * 90, 140, 0, 0.3, 0.9);
+      tone(c, d, 'sawtooth', 46 + Math.random() * 14, 40, 0, 0.26, 0.16);
+      const squeal = 520 + Math.random() * 380;
+      if (Math.random() < 0.5) tone(c, d, 'sawtooth', squeal, squeal * 0.82, Math.random() * 0.08, 0.14, 0.035);
+    },
+    slam(c, d) {
+      tone(c, d, 'sine', 120, 32, 0, 0.45, 0.9);
+      hiss(c, d, 900, 90, 0, 0.35, 1);
+      tone(c, d, 'square', 210, 70, 0, 0.12, 0.18);   // iron clank
+      tone(c, d, 'triangle', 630, 590, 0.02, 0.4, 0.08); // ringing on
+    },
     plateDown(c, d) {
       tone(c, d, 'square', 180, 90, 0, 0.09, 0.25);
-      tone(c, d, 'sawtooth', 70, 55, 0.05, 0.4, 0.25); // stone door grinding
-      hiss(c, d, 300, 140, 0.05, 0.4, 0.5);
     },
     plateUp(c, d) {
       tone(c, d, 'square', 110, 150, 0, 0.07, 0.18);
-      tone(c, d, 'sine', 90, 45, 0.05, 0.2, 0.5);      // door thud
     },
     shatter(c, d) {
       hiss(c, d, 2200, 300, 0, 0.25, 0.8);
@@ -121,12 +153,12 @@ const sound = (() => {
   function startAmbience(ctx, dest) {
     const bed = ctx.createGain();
     bed.gain.setValueAtTime(0.0001, ctx.currentTime);
-    bed.gain.exponentialRampToValueAtTime(2, ctx.currentTime + 3); // overall ambience loudness
+    bed.gain.exponentialRampToValueAtTime(4, ctx.currentTime + 3); // overall ambience loudness
     bed.connect(dest);
 
     // Slightly detuned pairs beat slowly against each other.
     // The higher ones keep the drone audible on small speakers.
-    for (const [pitch, level] of [[55, 0.09], [55.4, 0.09], [110, 0.035], [164.5, 0.018], [165.3, 0.018]]) {
+    for (const [pitch, level] of [[55, 0.09], [55.4, 0.09], [110, 0.05], [164.5, 0.028], [165.3, 0.028]]) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.frequency.value = pitch;
@@ -151,14 +183,15 @@ const sound = (() => {
     depth.gain.value = 140;
     drift.connect(depth).connect(filter.frequency);
     const breeze = ctx.createGain();
-    breeze.gain.value = 0.07;
+    breeze.gain.value = 0.11;
     noise.connect(filter).connect(breeze).connect(bed);
     noise.start();
     drift.start();
   }
 
   // What the game looked like last step, to notice changes.
-  let was = { orb: 'held', plates: [], dead: false, memory: false, vy: 0, grounded: true, lit: 0 };
+  let was = { orb: 'held', plates: [], dead: false, memory: false, vy: 0, grounded: true, lit: 0, dazed: 0, gone: 0, slams: 0, strikes: 0, ringing: 0, winds: 9, snatches: 0 };
+  let grindWait = 0; // steps until the next heave of a moving door
 
   return {
     effects,
@@ -178,11 +211,30 @@ const sound = (() => {
         vy: player.vy,
         grounded: player.grounded,
         lit: objects.hidden.filter((p) => p.lit).length,
+        dazed: enemies.mites.filter((m) => m.dazed > 0).length,
+        gone: enemies.shades.filter((s) => s.gone).length,
+        slams: objects.doors.reduce((sum, d) => sum + d.slams, 0),
+        strikes: objects.chimes.reduce((sum, c) => sum + c.strikes, 0),
+        ringing: objects.chimes.filter((c) => c.left > 0).length,
+        winds: level.vents.filter((v) => objects.windOn(v)).length,
+        snatches: enemies.snatches,
       };
-      // A jump is a sudden upward speed; being thrown back by spikes is not one.
-      if (now.vy < -300 && was.vy > -100 && !player.stun) this.play('jump');
+      // A jump is a sudden upward speed.
+      if (now.vy < -300 && was.vy > -100) this.play('jump');
       // Only real drops make a thud, not every small step.
       if (now.grounded && !was.grounded && was.vy > 250) this.play('land');
+      if (now.dazed > was.dazed) this.play('daze');
+      if (now.slams > was.slams) this.play('slam');
+      if (now.strikes > was.strikes) this.play('chime');
+      if (now.winds > was.winds) this.play('gust');
+      if (now.snatches > was.snatches) this.play('squawk');
+      if (now.ringing < was.ringing && !now.dead) this.play('vanish');
+      if (!objects.doors.some((d) => d.rising)) grindWait = 0;
+      else if (grindWait-- <= 0) {
+        this.play('rust');
+        grindWait = 16;
+      }
+      if (now.gone > was.gone) this.play('banish');
       if (now.lit > was.lit) this.play('reveal');
       if (now.lit < was.lit) this.play('vanish');
       if (was.orb === 'held' && now.orb === 'flying') this.play('throw');
@@ -191,7 +243,7 @@ const sound = (() => {
         if (pressed !== !!was.plates[i]) this.play(pressed ? 'plateDown' : 'plateUp');
       });
       if (now.dead && !was.dead) this.play('shatter');
-      if (now.memory && !was.memory) this.play('memory');
+      if (now.memory && !was.memory && !objects.revisit) this.play('memory');
       was = now;
     },
   };

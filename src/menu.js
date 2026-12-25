@@ -12,17 +12,71 @@ const menu = (() => {
   window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') useTouch(); }, true);
   const isTouch = () => document.body.classList.contains('touch');
 
-  function show() {
+  const CARDS = ['menu-home', 'menu-levels', 'menu-how', 'menu-pause', 'menu-leave', 'menu-done'];
+  let card = 'menu-home';
+  let finished = false; // the current level has been completed
+
+  let started = false;
+
+  // Levels come in chapters of ten. A chapter keeps its name to itself until
+  // the hero has reached it.
+  const CHAPTERS = 10, PER_CHAPTER = 10;
+  const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  const CHAPTER_NAMES = ['The Waking Road'];
+  let chapter = 0; // the page of the level map being shown
+
+  function drawChapter() {
+    const first = chapter * PER_CHAPTER;
+    const reached = unlocked >= first;
+    $('chapter-number').textContent = 'Chapter ' + NUMERALS[chapter];
+    $('chapter-name').textContent = (reached && CHAPTER_NAMES[chapter]) || 'Still forgotten';
+    $('chapter-prev').disabled = chapter === 0;
+    $('chapter-next').disabled = chapter === CHAPTERS - 1;
+
+    const tiles = [];
+    for (let i = first; i < first + PER_CHAPTER; i++) {
+      const open = i <= unlocked && i < LEVELS.length;
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.id = 'level-' + (i + 1);
+      tile.disabled = !open;
+      tile.className = 'tile' + (open && i === level.index ? ' current' : '');
+      tile.setAttribute('aria-label', 'Level ' + (i + 1) + (open ? ', ' + LEVELS[i].name : ', locked'));
+      const number = document.createElement('b');
+      number.textContent = i + 1;
+      const name = document.createElement('small');
+      if (open) name.textContent = LEVELS[i].name;
+      else name.className = 'lock';
+      tile.append(number, name);
+      tile.addEventListener('click', () => begin(i));
+      tiles.push(tile);
+    }
+    $('levels').replaceChildren(...tiles);
+  }
+
+  // The main button says which level it leads to.
+  function refresh() {
+    const index = finished ? next() : level.index;
+    $('play').textContent = (started || index > 0 ? 'Continue' : 'Play') + ' · Level ' + (index + 1);
+    $('pause-level').textContent = 'Level ' + (level.index + 1) + ' · ' + level.name;
+    drawChapter();
+  }
+
+  function show(name) {
+    refresh();
     open = true;
+    card = name;
     screen.hidden = false;
-    showHow(false);
+    $('open-menu').hidden = true;
+    for (const id of CARDS) $(id).hidden = id !== name;
     input.clear();
   }
 
   function play() {
     open = false;
     screen.hidden = true;
-    $('play').textContent = 'Continue';
+    $('open-menu').hidden = false;
+    started = true;
     input.clear(); // forget keys pressed while the menu was up
     $('game').focus();
     // Phones that allow it go full screen and stay sideways (iPhones don't).
@@ -33,9 +87,11 @@ const menu = (() => {
     }
   }
 
-  function showHow(how) {
-    $('menu-how').hidden = !how;
-    $('menu-home').hidden = how;
+  function begin(index) {
+    finished = false;
+    startLevel(index);
+    showTitle();
+    play();
   }
 
   function onClick(id, action) {
@@ -45,21 +101,51 @@ const menu = (() => {
     });
   }
 
-  onClick('play', play);
-  onClick('show-how', () => showHow(true));
-  onClick('back', () => showHow(false));
-  onClick('open-menu', show);
-  onClick('mute', () => sound.toggleMute());
-  onClick('toggle-tuning', () => {
-    const panel = $('panel');
-    panel.hidden = !panel.hidden;
-    $('toggle-tuning').setAttribute('aria-pressed', String(!panel.hidden));
+  const next = () => (level.index + 1) % LEVELS.length;
+
+  // Entering from the main menu always starts the level over; only Resume, in
+  // the pause menu, carries on from where the hero was.
+  onClick('play', () => begin(finished ? next() : level.index));
+  onClick('show-how', () => show('menu-how'));
+  onClick('back', () => show('menu-home'));
+  onClick('show-levels', () => {
+    chapter = Math.floor(level.index / PER_CHAPTER);
+    show('menu-levels');
   });
+  onClick('levels-back', () => show('menu-home'));
+  const turnPage = (step) => {
+    chapter = Math.max(0, Math.min(CHAPTERS - 1, chapter + step));
+    drawChapter();
+  };
+  onClick('chapter-prev', () => turnPage(-1));
+  onClick('chapter-next', () => turnPage(1));
+  onClick('open-menu', () => show('menu-pause'));
+  onClick('resume', play);
+  // Leaving loses the progress through the level, so ask first.
+  onClick('quit', () => show('menu-leave'));
+  onClick('stay', () => show('menu-pause'));
+  onClick('leave', () => show('menu-home'));
+  onClick('next-level', () => begin(next()));
+  onClick('done-quit', () => show('menu-home'));
+  onClick('mute', () => sound.toggleMute());
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Escape' && !e.repeat) open ? play() : show();
+    if (e.code !== 'Escape' || e.repeat) return;
+    if (!open) show('menu-pause');
+    else if (card === 'menu-pause') play();
+    else if (card === 'menu-leave') show('menu-pause');
+    else if (card === 'menu-how' || card === 'menu-levels') show('menu-home');
   });
 
+  // The hero walked out of the last level there is, so far.
+  function complete() {
+    finished = true;
+    $('done-title').textContent = 'Level ' + (level.index + 1) + ' complete';
+    show('menu-done');
+  }
+
   return {
+    complete,
+    refresh,
     get paused() { return open || (isTouch() && portrait.matches); },
     get touch() { return isTouch(); },
   };
