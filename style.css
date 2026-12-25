@@ -56,20 +56,23 @@ button {
 body.touch { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 body.touch .desktop-only { display: none; }
 body.touch table.touch-only { display: table; }
-body.touch main { padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+/* On phones the game is a little smaller and sits at the top, leaving a strip
+   underneath where the button circles are drawn. */
+body.touch main { padding: 0 env(safe-area-inset-right) calc(100px + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+body.touch .stage { align-items: flex-start; }
 body.touch #touch { display: block; }
 /* Each button answers to a big square, so a thumb can't miss and throw the orb,
    but only a small faint circle is drawn, leaving the game in view. */
 #touch button {
   position: fixed; z-index: 1;
   bottom: env(safe-area-inset-bottom);
-  width: 132px; height: 132px; padding: 0;
+  width: 132px; height: 132px; padding: 40px 0 0; /* the label sits in the low circle */
   border: 0; border-radius: 0; background: none;
   font-size: 18px;
   touch-action: none;
 }
 #touch button::before {
-  content: ''; position: absolute; z-index: -1; inset: 25px;
+  content: ''; position: absolute; z-index: -1; inset: 48px 28px 8px;
   border: 1px solid rgba(143, 180, 205, 0.45); border-radius: 50%;
   background: rgba(34, 54, 80, 0.25);
 }
