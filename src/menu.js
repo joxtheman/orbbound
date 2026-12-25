@@ -29,8 +29,8 @@ const menu = (() => {
   function drawChapter() {
     const first = chapter * PER_CHAPTER;
     const reached = unlocked >= first;
-    $('chapter-number').textContent = 'Chapter ' + NUMERALS[chapter];
-    $('chapter-name').textContent = (reached && CHAPTER_NAMES[chapter]) || 'Still forgotten';
+    $('chapter-number').textContent = t('Chapter {n}', { n: NUMERALS[chapter] });
+    $('chapter-name').textContent = t((reached && CHAPTER_NAMES[chapter]) || 'Still forgotten');
     $('chapter-prev').disabled = chapter === 0;
     $('chapter-next').disabled = chapter === CHAPTERS - 1;
 
@@ -42,11 +42,13 @@ const menu = (() => {
       tile.id = 'level-' + (i + 1);
       tile.disabled = !open;
       tile.className = 'tile' + (open && i === level.index ? ' current' : '');
-      tile.setAttribute('aria-label', 'Level ' + (i + 1) + (open ? ', ' + LEVELS[i].name : ', locked'));
+      tile.setAttribute('aria-label', open
+        ? t('Level {n}, {name}', { n: i + 1, name: t(LEVELS[i].name) })
+        : t('Level {n}, locked', { n: i + 1 }));
       const number = document.createElement('b');
       number.textContent = i + 1;
       const name = document.createElement('small');
-      if (open) name.textContent = LEVELS[i].name;
+      if (open) name.textContent = t(LEVELS[i].name);
       else name.className = 'lock';
       tile.append(number, name);
       const { found, total } = i < LEVELS.length ? objects.fragmentCount(i) : { total: 0 };
@@ -54,7 +56,7 @@ const menu = (() => {
         const count = document.createElement('em');
         count.textContent = found + ' / ' + total;
         tile.append(count);
-        tile.setAttribute('aria-label', tile.getAttribute('aria-label') + ', ' + found + ' of ' + total + ' memory fragments');
+        tile.setAttribute('aria-label', tile.getAttribute('aria-label') + ', ' + t('{found} of {total} memory fragments', { found, total }));
       }
       tile.addEventListener('click', () => begin(i));
       tiles.push(tile);
@@ -68,7 +70,7 @@ const menu = (() => {
     const row = $('test-reset');
     row.hidden = false;
     const label = document.createElement('span');
-    label.textContent = 'Test: reset fragments';
+    label.textContent = t('Test: reset fragments');
     const button = (text, index) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -80,15 +82,15 @@ const menu = (() => {
       return b;
     };
     row.replaceChildren(label,
-      ...LEVELS.map((_, i) => button('L' + (i + 1), i)),
-      button('All'));
+      ...LEVELS.map((_, i) => button(t('L{n}', { n: i + 1 }), i)),
+      button(t('All')));
   }
 
   // The main button says which level it leads to.
   function refresh() {
     const index = finished ? next() : level.index;
-    $('play').textContent = started || index > 0 ? 'Continue · Level ' + (index + 1) : 'Play';
-    $('pause-level').textContent = 'Level ' + (level.index + 1) + ' · ' + level.name;
+    $('play').textContent = started || index > 0 ? t('Continue · Level {n}', { n: index + 1 }) : t('Play');
+    $('pause-level').textContent = t('Level {n}', { n: level.index + 1 }) + ' · ' + t(level.name);
     drawChapter();
   }
 
@@ -158,6 +160,16 @@ const menu = (() => {
   onClick('next-level', () => begin(next()));
   onClick('done-quit', () => show('menu-home'));
   onClick('mute', () => sound.toggleMute());
+  for (const button of document.querySelectorAll('[data-lang]')) {
+    button.addEventListener('click', () => {
+      button.blur();
+      i18n.set(button.dataset.lang);
+      sound.label();
+      refresh();
+    });
+  }
+  i18n.apply();
+  sound.label();
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Escape' || e.repeat) return;
     if (!open) show('menu-pause');
@@ -169,7 +181,7 @@ const menu = (() => {
   // The hero walked out of the last level there is, so far.
   function complete() {
     finished = true;
-    $('done-title').textContent = 'Level ' + (level.index + 1) + ' complete';
+    $('done-title').textContent = t('Level {n} complete', { n: level.index + 1 });
     show('menu-done');
   }
 

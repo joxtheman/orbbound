@@ -119,7 +119,7 @@ function draw() {
   ctx.lineWidth = 4;
   ctx.lineJoin = 'round';
   for (const s of level.signs) {
-    const text = (menu.touch && s.touch) || s.text;
+    const text = t((menu.touch && s.touch) || s.text);
     ctx.strokeText(text, s.x, s.y);
     ctx.fillStyle = '#e4ddc9';
     ctx.fillText(text, s.x, s.y);
@@ -138,13 +138,7 @@ function draw() {
   ctx.restore();
 
   if (objects.memoryFound && !objects.revisit && !menu.paused) { // not read out a second time
-    ctx.fillStyle = 'rgba(21, 23, 28, 0.85)';
-    ctx.fillRect(0, 60, view.width, 80);
-    ctx.fillStyle = '#ffe3a3';
-    ctx.font = 'italic 22px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(level.memory.text, view.width / 2, 108);
-    ctx.textAlign = 'left';
+    drawMemory(t(level.memory.text), 60, '#ffe3a3');
   }
   // Arrows at the ways out: onward at the far end, back at the start.
   if (objects.memoryFound && sinceFound > 1 && camera >= Math.floor(level.width - view.width)) drawArrow(time, 1);
@@ -194,7 +188,7 @@ function drawArrow(time, side) {
 
 // A small reminder in the corner, and the big title when a level begins.
 function drawLevelName() {
-  const number = 'Level ' + (level.index + 1);
+  const number = t('Level {n}', { n: level.index + 1 });
   ctx.textAlign = 'left';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = '#111a2e';
@@ -222,7 +216,7 @@ function drawLevelName() {
   ctx.fillText(number.toUpperCase(), view.width / 2, 178);
   ctx.fillStyle = '#f4ecd8';
   ctx.font = '48px Georgia, serif';
-  ctx.fillText(level.name, view.width / 2, 238);
+  ctx.fillText(t(level.name), view.width / 2, 238);
   ctx.restore();
   ctx.textAlign = 'left';
 }
@@ -313,12 +307,23 @@ function drawFragments(line) {
   for (const f of flying) drawFlight(f, (clock - f.at) / FLIGHT_TIME, centre, middle);
 
   if (menu.paused || clock - objects.recalledAt > 7) return;
-  ctx.fillStyle = 'rgba(21, 23, 28, 0.85)';
-  ctx.fillRect(0, view.top + 76, view.width, 80); // under the counter
-  ctx.fillStyle = '#eadfff';
+  drawMemory(t(level.fragments.text), view.top + 76, '#eadfff'); // under the counter
+}
+
+// A remembered line on a dark band, broken in two or more where it is too wide.
+function drawMemory(text, top, colour) {
   ctx.font = 'italic 22px Georgia, serif';
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const longer = (lines[lines.length - 1] + ' ' + word).trim();
+    if (ctx.measureText(longer).width > view.width - 40 && lines[lines.length - 1]) lines.push(word);
+    else lines[lines.length - 1] = longer;
+  }
+  ctx.fillStyle = 'rgba(21, 23, 28, 0.85)';
+  ctx.fillRect(0, top, view.width, 52 + 28 * lines.length);
+  ctx.fillStyle = colour;
   ctx.textAlign = 'center';
-  ctx.fillText(level.fragments.text, view.width / 2, view.top + 124);
+  lines.forEach((line, i) => ctx.fillText(line, view.width / 2, top + 48 + 28 * i));
   ctx.textAlign = 'left';
 }
 

@@ -103,6 +103,11 @@ body.touch #toolbar button::after { content: ''; position: absolute; inset: -8px
 body.touch #toolbar #open-menu { width: 26px; padding: 0; gap: 3px; }
 body.touch #open-menu span { width: 3px; height: 10px; }
 
+/* The language switch, on the main menu */
+#langs { display: inline-flex; gap: 4px; margin-top: 12px; padding: 4px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); }
+.card #langs button { width: auto; min-width: 88px; margin: 0; padding: 5px 14px; font-size: 14px; border: 0; background: transparent; color: #aebfd0; }
+.card #langs button[aria-pressed="true"] { background: #e4ddc9; color: #14213a; font-weight: 600; }
+
 /* Main menu: the current level glows faintly behind it */
 #menu { background: radial-gradient(ellipse at 50% 35%, rgba(38, 70, 104, 0.86), rgba(8, 11, 24, 0.96) 70%); }
 .orb-mark { width: 34px; height: 34px; margin: 0 auto 6px; border-radius: 50%;

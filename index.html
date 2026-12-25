@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Orbbound prototype</title>
-  <link rel="stylesheet" href="style.css?v=49">
+  <link rel="stylesheet" href="style.css?v=52">
 </head>
 <body>
   <main>
@@ -36,6 +36,10 @@
       <div class="row">
         <button id="show-levels" type="button">Levels</button>
         <button id="show-how" type="button">How to play</button>
+      </div>
+      <div id="langs" role="group" aria-label="Language / Jezik">
+        <button type="button" data-lang="en" lang="en">English</button>
+        <button type="button" data-lang="sr" lang="sr-Latn">Srpski</button>
       </div>
     </div>
     <div id="menu-levels" class="card panel" hidden>
@@ -105,17 +109,18 @@
 
   <!-- Plain scripts (no modules) so the file also opens by double-click. Order matters.
        Raise ?v= (here and on style.css) when releasing, so phones do not mix old and new files. -->
-  <script src="src/config.js?v=49"></script>
-  <script src="src/input.js?v=49"></script>
-  <script src="src/level.js?v=49"></script>
-  <script src="src/player.js?v=49"></script>
-  <script src="src/debris.js?v=49"></script>
-  <script src="src/orb.js?v=49"></script>
-  <script src="src/objects.js?v=49"></script>
-  <script src="src/enemies.js?v=49"></script>
-  <script src="src/art.js?v=49"></script>
-  <script src="src/sound.js?v=49"></script>
-  <script src="src/menu.js?v=49"></script>
-  <script src="src/main.js?v=49"></script>
+  <script src="src/config.js?v=52"></script>
+  <script src="src/input.js?v=52"></script>
+  <script src="src/lang.js?v=52"></script>
+  <script src="src/level.js?v=52"></script>
+  <script src="src/player.js?v=52"></script>
+  <script src="src/debris.js?v=52"></script>
+  <script src="src/orb.js?v=52"></script>
+  <script src="src/objects.js?v=52"></script>
+  <script src="src/enemies.js?v=52"></script>
+  <script src="src/art.js?v=52"></script>
+  <script src="src/sound.js?v=52"></script>
+  <script src="src/menu.js?v=52"></script>
+  <script src="src/main.js?v=52"></script>
 </body>
 </html>

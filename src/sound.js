@@ -23,7 +23,10 @@ const sound = (() => {
   function toggleMute() {
     muted = !muted;
     if (out) out.gain.value = muted ? 0 : VOLUME;
-    document.getElementById('mute').textContent = muted ? 'Sound: off' : 'Sound: on';
+    label();
+  }
+  function label() {
+    document.getElementById('mute').textContent = t(muted ? 'Sound: off' : 'Sound: on');
   }
   window.addEventListener('keydown', (e) => {
     unlock();
@@ -196,7 +199,7 @@ const sound = (() => {
   return {
     effects,
     startAmbience,
-    toggleMute,
+    label, toggleMute,
 
     play(name) {
       if (audio && !muted) effects[name](audio, out);

@@ -730,9 +730,9 @@ const art = (() => {
         ctx.textAlign = 'center';
         ctx.lineWidth = 4;
         ctx.strokeStyle = INK;
-        ctx.strokeText('Checkpoint saved', cx, y - 100 - since * 14);
+        ctx.strokeText(t('Checkpoint saved'), cx, y - 100 - since * 14);
         ctx.fillStyle = '#d9fbff';
-        ctx.fillText('Checkpoint saved', cx, y - 100 - since * 14);
+        ctx.fillText(t('Checkpoint saved'), cx, y - 100 - since * 14);
         ctx.textAlign = 'left';
         ctx.globalAlpha = 1;
       }
