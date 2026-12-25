@@ -68,13 +68,13 @@ body.touch #touch { display: block; }
 #touch button {
   position: fixed; z-index: 1;
   bottom: env(safe-area-inset-bottom);
-  width: 132px; height: 132px; padding: 40px 0 0; /* the label sits in the low circle */
+  width: 132px; height: 132px; padding: 56px 0 0; /* the label sits in the low circle */
   border: 0; border-radius: 0; background: none;
-  font-size: 18px;
+  font-size: 14px;
   touch-action: none;
 }
 #touch button::before {
-  content: ''; position: absolute; z-index: -1; inset: 48px 28px 8px;
+  content: ''; position: absolute; z-index: -1; inset: 64px 36px 8px;
   border: 1px solid rgba(143, 180, 205, 0.45); border-radius: 50%;
   background: rgba(34, 54, 80, 0.25);
 }
@@ -82,7 +82,7 @@ body.touch #touch { display: block; }
 #touch button.held::before { background: rgba(95, 196, 200, 0.6); }
 #pad button:first-child { left: env(safe-area-inset-left); }
 #pad button:last-child { left: calc(env(safe-area-inset-left) + 132px); } /* no gap between */
-#pad button { font-size: 28px !important; }
+#pad button { font-size: 22px !important; }
 #touch-jump { right: env(safe-area-inset-right); }
 
 @media (orientation: portrait) {

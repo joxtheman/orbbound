@@ -5,7 +5,7 @@ const STEP = 1 / 120; // fixed physics step, so the feel doesn't depend on frame
 // The part of the world on screen, in game units. On a computer it is always
 // 960 x 540; on a phone it grows to fill the whole screen.
 const view = { width: 960, height: 540, top: 0, scale: 1, safeLeft: 0 };
-const BUTTONS = 84;  // screen pixels at the bottom of a phone for the circles
+const BUTTONS = 70;  // screen pixels at the bottom of a phone for the circles
 const FLOOR = 450;   // this much of the level, from the top, stays above them
 const MIN_VIEW = 900; // never show less of the level's width than this
 
