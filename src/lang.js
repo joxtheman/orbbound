@@ -8,7 +8,7 @@ const i18n = (() => {
     // Menus
     'Orbbound': 'Kugla sećanja',
     'Your orb holds forgotten memories.': 'Tvoja kugla čuva zaboravljena sećanja.',
-    'Throw it to open the way. A single touch will break you.': 'Baci je da otvoriš put. Jedan dodir dovoljan je da se raspadneš.',
+    'Throw it to open the way.': 'Baci je da otvoriš put.',
     'Play': 'Igraj',
     'Continue · Level {n}': 'Nastavi · Nivo {n}',
     'Levels': 'Nivoi',
@@ -58,16 +58,6 @@ const i18n = (() => {
     'Pause (Esc)': 'Pauza (Esc)',
     'Sound: on': 'Zvuk: uključen',
     'Sound: off': 'Zvuk: isključen',
-
-    // How to play
-    'No dotted path means the orb can\'t reach that spot.': 'Ako nema isprekidane putanje, kugla ne može da dosegne to mesto.',
-    'A resting orb presses plates, lights hidden platforms and works as a step.': 'Kugla koja miruje pritiska ploče, otkriva skrivene platforme i služi kao stepenik.',
-    'A thrown orb dazes mites, banishes shades and rings chimes.': 'Bačena kugla ošamućuje grinje, tera senke i oglašava zvona.',
-    'Moths fly to a resting orb. Use it to lead them away.': 'Noćni leptiri lete ka kugli koja miruje. Iskoristi je da ih odmamiš.',
-    'Rising air carries you up. A magpie steals an orb left lying too long.': 'Uzlazna struja vazduha nosi te uvis. Svraka krade kuglu koja predugo leži.',
-    'One touch from spikes or a creature breaks you, even with the orb. You return to the nearest saved checkpoint.': 'Jedan dodir šiljka ili stvorenja razbija te, čak i kada je kugla kod tebe. Vraćaš se na najbližu sačuvanu kontrolnu tačku.',
-    'Pass a light shrine, on foot or jumping, to save a checkpoint.': 'Prođi pored kamene svetiljke, peške ili u skoku, da sačuvaš kontrolnu tačku.',
-    'A green door rises as you come near it.': 'Zelena vrata se podižu kada im priđeš.',
 
     // Chapter and level names
     'The Waking Road': 'Put buđenja',
