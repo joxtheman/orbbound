@@ -12,6 +12,7 @@
 const MITE_W = 34, MITE_H = 22;
 const MITE_SPEED = 60;
 const MITE_DAZE = 6;     // seconds
+const MITE_AIM = 10;     // how far a throw may miss and still daze
 const SHADE_R = 14;
 const SHADE_SPEED = 60;
 const SHADE_FADE = 0.6;   // seconds a banished shade takes to disappear
@@ -113,13 +114,20 @@ const enemies = {
   },
 
   update(dt) {
+    // In the air, or stopped on this very step: a throw that ends on a creature hits it.
+    const thrown = orb.state === 'flying' || (this.wasFlying && orb.state === 'resting');
+    this.wasFlying = orb.state === 'flying';
+
     for (const m of this.mites) {
       const rect = [m.x, m.y, MITE_W, MITE_H];
-      if (orb.state === 'flying' && m.dazed <= 0 && touches(orb, ...rect)) {
+      const reach = { x: orb.x, y: orb.y, r: ORB_FLY_RADIUS + MITE_AIM };
+      if (thrown && m.dazed <= 0 && touches(reach, ...rect)) {
         m.dazed = MITE_DAZE;
-        orb.goal = null; // it bounces off and falls
-        orb.vx *= -0.25;
-        orb.vy = -150;
+        if (orb.state === 'flying') {
+          orb.goal = null; // it bounces off and falls
+          orb.vx *= -0.25;
+          orb.vy = -150;
+        }
       }
       if (m.dazed > 0) {
         m.dazed = Math.max(0, m.dazed - dt);
@@ -132,8 +140,6 @@ const enemies = {
       if (playerOverlaps([m.x + 3, m.y + 4, MITE_W - 6, MITE_H - 4])) player.hurt();
     }
 
-    const thrown = orb.state === 'flying' || (this.wasFlying && orb.state === 'resting');
-    this.wasFlying = orb.state === 'flying';
     for (const s of this.shades) {
       if (!s.gone && thrown && Math.hypot(orb.x - s.x, orb.y - s.y) < ORB_FLY_RADIUS + SHADE_R + SHADE_AIM) {
         s.gone = true;
