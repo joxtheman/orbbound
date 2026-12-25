@@ -25,6 +25,7 @@ const objects = {
   wasFlying: false, // so a throw that stops on a chime still strikes it
   memoryFound: false,
   revisit: false, // walked back into a level already finished
+  exitOpen: false, // the way to the next level
 
   load() {
     this.switches = level.switches.map((rect, i) => ({ rect, pressed: false, still: level.stillSeals.includes(i) }));
@@ -32,7 +33,7 @@ const objects = {
       block: [...d.rect], lift: 0, fall: 0, rising: false, slams: 0, slammedAt: -9,
       closest: Infinity, farthest: 0, retreating: false }));
     this.hidden = level.hidden.map((rect) => ({ rect, lit: false }));
-    this.memoryFound = this.revisit = false;
+    this.memoryFound = this.revisit = this.exitOpen = false;
     this.recalledAt = -Infinity; // when the last fragment of this level was found
     this.flights = []; // fragments on their way to the counter
     this.chimes = [];
@@ -121,6 +122,7 @@ const objects = {
 
   // Swap the right wall for more of the last ledge, so the hero can walk off.
   openExit() {
+    this.exitOpen = true;
     level.solids = level.solids.filter(([x]) => x < level.width);
     const [, y, , h] = level.memory.rect;
     level.solids.push([level.width, y + h + 8, 200, 140]);
@@ -182,8 +184,7 @@ const objects = {
 
   update() {
     if (!this.memoryFound && playerOverlaps(level.memory.rect)) {
-      this.memoryFound = true;
-      this.openExit();
+      this.memoryFound = true; // the way out opens a little later
     }
 
     for (const s of this.switches) {
