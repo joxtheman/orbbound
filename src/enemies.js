@@ -110,7 +110,9 @@ const enemies = {
       fly(b.homeX, b.homeY, BIRD_CARRY);
       Object.assign(orb, { x: b.x, y: b.y + 18 });
     }
-    if (playerOverlaps([b.x - 12, b.y - 10, 24, 20])) player.hurt();
+    // Sitting at home it is harmless; only a bird on the wing hurts.
+    const sitting = b.state === 'perch' && b.x === b.homeX && b.y === b.homeY;
+    if (!sitting && playerOverlaps([b.x - 12, b.y - 10, 24, 20])) player.hurt();
   },
 
   update(dt) {

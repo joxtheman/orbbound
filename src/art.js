@@ -57,6 +57,25 @@ const art = (() => {
     g.stroke();
   }
 
+  // A plate that wakes a wind: a slotted pale-blue grate. Held down it warms to
+  // the wind's colour and breathes. Nothing labels it; the player finds out.
+  function windPlate(g, s, time) {
+    const [x, y, w, h] = s.rect;
+    const cx = x + w / 2, on = s.pressed, top = on ? y + h - 3 : y;
+    const color = on ? '#ffd2bd' : '#8fb4d6';
+    if (on) glow(g, cx, y + h, w * 0.8, '255, 210, 189', 0.45);
+    shape(g, [[x, top], [x + w, top], [x + w - 4, y + h], [x + 4, y + h]], color, INK);
+    g.fillStyle = INK;
+    for (let left = x + 9; left < x + w - 9; left += 9) g.fillRect(left, top + 1, 3, y + h - top - 2);
+    if (on) {
+      g.fillStyle = 'rgba(255, 240, 230, 0.8)';
+      for (let i = 0; i < 4; i++) {
+        const rise = (time * 34 + i * 11) % 26;
+        g.fillRect(x + 8 + i * 14 + Math.sin(time * 3 + i) * 2, top - 6 - rise, 2, 6);
+      }
+    }
+  }
+
   // Uneven stones, cracks and chips, so big walls don't look flat. Each wall is
   // seeded by where it stands: the same every visit, never alike side by side.
   function weather(g, x, y, w, h) {
@@ -613,6 +632,11 @@ const art = (() => {
 
       for (const s of objects.switches) {
         const [x, y, w, h] = s.rect;
+        const i = objects.switches.indexOf(s);
+        if (level.vents.some((v) => v.plates?.includes(i))) { // wakes a wind, not a door
+          windPlate(ctx, s, time);
+          continue;
+        }
         if (s.pressed) glow(ctx, x + w / 2, y + h, w * 0.8, '143, 227, 232', 0.45);
         const top = s.pressed ? y + h - 3 : y;
         shape(ctx, [[x + 5, top], [x + w - 5, top], [x + w, y + h], [x, y + h]],

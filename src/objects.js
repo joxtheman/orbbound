@@ -57,7 +57,7 @@ const objects = {
   },
 
   windOn(vent) {
-    if (vent.plate !== undefined) return !!this.switches[vent.plate]?.pressed;
+    if (vent.plates) return vent.plates.some((i) => this.switches[i]?.pressed);
     if (vent.chime !== undefined) return this.chimes[vent.chime]?.left > 0;
     return true;
   },
