@@ -100,6 +100,14 @@ body.touch #touch { display: block; }
 .card.panel { min-width: 280px; padding: 18px 24px 22px; border: 1px solid #5d7890; border-radius: 16px; background: #141c30; box-shadow: 0 0 40px rgba(95, 196, 200, 0.25); }
 .panel h2 { font: 28px/1.2 Georgia, serif; color: #bff6f6; }
 
+/* The Memories journal. It scrolls when it is taller than the screen. */
+#memories { max-height: calc(100vh - 190px); overflow-y: auto; text-align: left; }
+#memories section { padding: 8px 4px; border-top: 1px solid rgba(143, 180, 205, 0.25); }
+#memories h3 { margin: 0 0 4px; font-size: 14px; color: #8fe3e8; }
+#memories p { margin: 3px 0; font: italic 16px/1.4 Georgia, serif; color: #ffe3a3; }
+#memories p.whole { color: #dccdff; }
+#memories p.forgotten { color: #7d8aa0; }
+
 /* Small on phones, so they do not crowd the fragment count. The tap area
    reaches further than the button looks. */
 body.touch #toolbar { gap: 8px; }

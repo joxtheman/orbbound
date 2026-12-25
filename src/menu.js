@@ -13,7 +13,7 @@ const menu = (() => {
   if (new URLSearchParams(location.search).has('phone')) useTouch(); // phone.html
   const isTouch = () => document.body.classList.contains('touch');
 
-  const CARDS = ['menu-home', 'menu-levels', 'menu-how', 'menu-pause', 'menu-leave', 'menu-done'];
+  const CARDS = ['menu-home', 'menu-levels', 'menu-how', 'menu-memories', 'menu-pause', 'menu-leave', 'menu-done'];
   let card = 'menu-home';
   let finished = false; // the current level has been completed
 
@@ -86,12 +86,39 @@ const menu = (() => {
       button(t('All')));
   }
 
+  // The journal: what each level had to say, as far as it has been earned.
+  let memoriesFrom = 'menu-home';
+  function drawMemories() {
+    const make = (tag, text, className = '') => {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      el.className = className;
+      return el;
+    };
+    $('memories').replaceChildren(...LEVELS.map((data, i) => {
+      const entry = document.createElement('section');
+      const number = t('Level {n}', { n: i + 1 });
+      entry.append(make('h3', i <= unlocked ? number + ' · ' + t(data.name) : number));
+      entry.append(objects.hasEnding(i)
+        ? make('p', t(data.memory.text))
+        : make('p', t('Still forgotten'), 'forgotten'));
+      const { found, total } = objects.fragmentCount(i);
+      if (total) {
+        entry.append(found === total
+          ? make('p', '◆ ' + t(data.fragments.text), 'whole')
+          : make('p', '◆ ' + t('Still forgotten') + ' · ' + found + ' / ' + total, 'forgotten'));
+      }
+      return entry;
+    }));
+  }
+
   // The main button says which level it leads to.
   function refresh() {
     const index = finished ? next() : level.index;
     $('play').textContent = started || index > 0 ? t('Continue · Level {n}', { n: index + 1 }) : t('Play');
     $('pause-level').textContent = t('Level {n}', { n: level.index + 1 }) + ' · ' + t(level.name);
     drawChapter();
+    drawMemories();
   }
 
   function show(name) {
@@ -152,6 +179,13 @@ const menu = (() => {
   onClick('chapter-prev', () => turnPage(-1));
   onClick('chapter-next', () => turnPage(1));
   onClick('open-menu', () => show('menu-pause'));
+  const openMemories = (from) => {
+    memoriesFrom = from;
+    show('menu-memories');
+  };
+  onClick('show-memories', () => openMemories('menu-home'));
+  onClick('pause-memories', () => openMemories('menu-pause'));
+  onClick('memories-back', () => show(memoriesFrom));
   onClick('resume', play);
   // Leaving loses the progress through the level, so ask first.
   onClick('quit', () => show('menu-leave'));
@@ -175,6 +209,7 @@ const menu = (() => {
     if (!open) show('menu-pause');
     else if (card === 'menu-pause') play();
     else if (card === 'menu-leave') show('menu-pause');
+    else if (card === 'menu-memories') show(memoriesFrom);
     else if (card === 'menu-how' || card === 'menu-levels') show('menu-home');
   });
 

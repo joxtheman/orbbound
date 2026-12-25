@@ -19,6 +19,10 @@ const FRAGMENT_KEY = 'orbbound-fragments-3';
 const FRAGMENT_SIZE = 28; // how close counts as touching one
 let fragmentsFound = {};
 try { fragmentsFound = JSON.parse(localStorage.getItem(FRAGMENT_KEY)) || {}; } catch {}
+// Levels whose ending memory has been picked up, for the Memories screen.
+const ENDING_KEY = 'orbbound-endings';
+let endingsFound = [];
+try { endingsFound = JSON.parse(localStorage.getItem(ENDING_KEY)) || []; } catch {}
 
 const objects = {
   switches: [], doors: [], hidden: [], chimes: [],
@@ -59,6 +63,17 @@ const objects = {
       if (c.bridge) setSolid(c.bridge, c.left > 0);
     }
     this.wasFlying = orb.state === 'flying';
+  },
+
+  // Has this level's ending memory been read? A level further along having been
+  // entered shows it was, for games saved before these were recorded.
+  hasEnding(index) {
+    return index < unlocked || endingsFound.includes(index);
+  },
+
+  keepEnding(index) {
+    if (!endingsFound.includes(index)) endingsFound.push(index);
+    try { localStorage.setItem(ENDING_KEY, JSON.stringify(endingsFound)); } catch {}
   },
 
   // How many fragments of a level have been found, and how many it holds.
@@ -185,6 +200,7 @@ const objects = {
   update() {
     if (!this.memoryFound && playerOverlaps(level.memory.rect)) {
       this.memoryFound = true; // the way out opens a little later
+      this.keepEnding(level.index);
     }
 
     for (const s of this.switches) {

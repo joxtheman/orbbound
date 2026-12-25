@@ -12,6 +12,7 @@ const i18n = (() => {
     'Play': 'Igraj',
     'Continue · Level {n}': 'Nastavi · Nivo {n}',
     'Levels': 'Nivoi',
+    'Memories': 'Sećanja',
     'How to play': 'Kako se igra',
     'Previous chapter': 'Prethodno poglavlje',
     'Next chapter': 'Sledeće poglavlje',
@@ -126,7 +127,7 @@ const i18n = (() => {
     'From the top of this stair you watched every window light up, one by one.': 'Sa vrha ovog stepeništa pred tvojim očima palili su se prozori, jedan po jedan.',
 
     // Memories from the fragments
-    'Every dusk you walked this road with a long taper, waking the lamps one by one.': 'U svaki sumrak duga voštanica u tvojoj ruci budila je svetiljke na ovom putu, jednu po jednu.',
+    'Every dusk you walked this road with a long taper, waking the lamps one by one.': 'U svaki sumrak plamen iz tvoje ruke budio je svetiljke na ovom putu, jednu po jednu.',
     'Children sat on these steps, and you held the light while they read.': 'Na ovim stepenicima deca su čitala, a svetlost je dolazila iz tvojih ruku.',
     'She tied the last chime too high on purpose, and laughed while you jumped.': 'Poslednje zvono namerno je okačila previsoko i smejala se tvojim skokovima.',
     'The wind on this stair once carried your laughter down to the whole street.': 'Vetar s ovog stepeništa nekada je raznosio tvoj smeh po celoj ulici.',
