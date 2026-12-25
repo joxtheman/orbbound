@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Orbbound prototype</title>
-  <link rel="stylesheet" href="style.css?v=66">
+  <link rel="stylesheet" href="style.css?v=67">
 </head>
 <body>
   <main>
@@ -14,7 +14,13 @@
     <p class="help desktop-only">Move: A/D or ←/→ · Jump: Space, W or ↑ (hold to go higher) · Aim: mouse · Throw: left click · Recall: right click or E · M: mute · Esc: pause</p>
   </main>
   <nav id="toolbar">
-    <button id="mute" type="button">Sound: on</button>
+    <button id="mute" type="button" aria-label="Sound: on" title="Sound: on">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="speaker" d="M3 9h4l5-4v14l-5-4H3z"/>
+        <path class="waves" d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12"/>
+        <path class="cross" d="M15.5 9.5l6 5M21.5 9.5l-6 5"/>
+      </svg>
+    </button>
     <button id="open-menu" type="button" aria-label="Pause" title="Pause (Esc)" hidden><span></span><span></span></button>
   </nav>
 
@@ -99,18 +105,18 @@
 
   <!-- Plain scripts (no modules) so the file also opens by double-click. Order matters.
        Raise ?v= (here and on style.css) when releasing, so phones do not mix old and new files. -->
-  <script src="src/config.js?v=66"></script>
-  <script src="src/input.js?v=66"></script>
-  <script src="src/lang.js?v=66"></script>
-  <script src="src/level.js?v=66"></script>
-  <script src="src/player.js?v=66"></script>
-  <script src="src/debris.js?v=66"></script>
-  <script src="src/orb.js?v=66"></script>
-  <script src="src/objects.js?v=66"></script>
-  <script src="src/enemies.js?v=66"></script>
-  <script src="src/art.js?v=66"></script>
-  <script src="src/sound.js?v=66"></script>
-  <script src="src/menu.js?v=66"></script>
-  <script src="src/main.js?v=66"></script>
+  <script src="src/config.js?v=67"></script>
+  <script src="src/input.js?v=67"></script>
+  <script src="src/lang.js?v=67"></script>
+  <script src="src/level.js?v=67"></script>
+  <script src="src/player.js?v=67"></script>
+  <script src="src/debris.js?v=67"></script>
+  <script src="src/orb.js?v=67"></script>
+  <script src="src/objects.js?v=67"></script>
+  <script src="src/enemies.js?v=67"></script>
+  <script src="src/art.js?v=67"></script>
+  <script src="src/sound.js?v=67"></script>
+  <script src="src/menu.js?v=67"></script>
+  <script src="src/main.js?v=67"></script>
 </body>
 </html>

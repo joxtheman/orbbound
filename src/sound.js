@@ -26,7 +26,10 @@ const sound = (() => {
     label();
   }
   function label() {
-    document.getElementById('mute').textContent = t(muted ? 'Sound: off' : 'Sound: on');
+    const button = document.getElementById('mute'), name = t(muted ? 'Sound: off' : 'Sound: on');
+    button.classList.toggle('off', muted); // the icon shows which it is
+    button.setAttribute('aria-label', name);
+    button.title = name + ' (M)';
   }
   window.addEventListener('keydown', (e) => {
     unlock();
