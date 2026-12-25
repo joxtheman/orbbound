@@ -136,7 +136,7 @@ const LEVEL_2 = {
     { x: 760, floor: 440, range: [530, 930] },
     { x: 1980, floor: 440, range: [1690, 2070] },
     { x: 4400, floor: 440, range: [4080, 4490] },
-    { x: 5080, floor: 440, range: [5030, 5200] },
+    { x: 5080, floor: 440, range: [4870, 5200] }, // out to the lantern
   ],
   shades: [
     { x: 3300, y: 300, range: [2640, 3640] },
@@ -149,7 +149,7 @@ const LEVEL_2 = {
   checkpoints: [
     { x: 2600, y: 440 }, // before the shade, clear of the door
     { x: 3660, y: 440 }, // before the final puzzle
-    { x: 4945, y: 440 }, // before the last mite, clear of the door
+    { x: 4815, y: 440 }, // before the last mite, clear of the door and its patrol
   ],
   signs: [
     { x: 40, y: 345, text: 'Something else is awake down here.' },

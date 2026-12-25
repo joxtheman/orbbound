@@ -285,23 +285,45 @@ function drawFragments(line) {
   // Seconds since the latest arrival.
   const landed = Math.min(...objects.flights.map((f) => clock - f.at - FLIGHT_TIME).filter((t) => t >= 0));
   const bump = landed < 0.5 ? 1 - landed / 0.5 : 0;
-  const centre = right - ctx.measureText(count).width / 2, middle = line - 6;
+  // A badge with the fragment's own shape, so it is clear there is something to
+  // pick up. Larger on phones, where everything is drawn small.
+  const size = menu.touch ? 1.45 : 0.9;
+  const complete = found - flying.length === total;
+  const rgb = complete ? '255, 227, 163' : '206, 180, 255';
   ctx.save();
-  if (bump) { // it swells and throws a ring as the fragment arrives
-    ctx.translate(centre, middle);
-    ctx.scale(1 + 0.7 * bump * bump, 1 + 0.7 * bump * bump);
-    ctx.translate(-centre, -middle);
-  }
+  ctx.font = '700 20px system-ui, sans-serif';
+  const width = ctx.measureText(count).width + 44, height = 32;
+  const centre = right - (width * size) / 2, middle = line - 6;
+  const grow = size * (1 + 0.35 * bump * bump); // it swells as a fragment arrives
+  ctx.translate(centre, middle);
+  ctx.scale(grow, grow);
+  const beat = 0.5 + 0.5 * Math.sin(clock * 2.4);
+  ctx.shadowColor = `rgba(${rgb}, ${0.45 + 0.4 * beat})`;
+  ctx.shadowBlur = 8 + 10 * beat;
+  ctx.fillStyle = 'rgba(14, 18, 38, 0.82)';
+  ctx.strokeStyle = `rgb(${rgb})`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-width / 2, -height / 2, width, height, height / 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 6 + 6 * beat;
+  const x = -width / 2 + 18, turn = 4 + 3 * Math.abs(Math.cos(clock * 1.4));
+  ctx.fillStyle = complete ? '#ffe3a3' : '#eadfff';
+  ctx.beginPath();
+  ctx.moveTo(x, -11); ctx.lineTo(x + turn, -1); ctx.lineTo(x + 1, 11); ctx.lineTo(x - turn, 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
   ctx.textAlign = 'right';
-  ctx.strokeText(count, right, line);
-  ctx.fillText(count, right, line);
+  ctx.textBaseline = 'middle';
+  ctx.fillText(count, width / 2 - 12, 1);
   ctx.restore();
-  ctx.textAlign = 'left';
   if (bump) {
-    ctx.strokeStyle = `rgba(217, 200, 255, ${bump})`;
+    ctx.strokeStyle = `rgba(${rgb}, ${bump})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(centre, middle, 14 + 26 * (1 - bump), 0, Math.PI * 2);
+    ctx.arc(centre, middle, (24 + 24 * (1 - bump)) * size, 0, Math.PI * 2);
     ctx.stroke();
   }
   for (const f of flying) drawFlight(f, (clock - f.at) / FLIGHT_TIME, centre, middle);

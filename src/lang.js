@@ -66,7 +66,7 @@ const i18n = (() => {
     'The Wind Stair': 'Stepenište vetra',
 
     // In the game
-    'Checkpoint saved': 'Kontrolna tačka je sačuvana',
+    'Checkpoint saved': 'Napredak je sačuvan',
 
     // Signs, Level 1
     'Move and jump': 'Kreći se i skači',
@@ -89,14 +89,14 @@ const i18n = (() => {
     // Level 2
     'Something else is awake down here.': 'Ovde dole bdi još nešto.',
     'Throw your orb at it to daze it.': 'Gađaj je kuglom da je ošamutiš.',
-    'This seal opens only for': 'Ovaj pečat popušta samo',
+    'This seal opens only for': 'Ova ploča popušta samo',
     'something heavy that stays still.': 'pod nečim teškim što miruje.',
     'A shade. It cannot bear the light': 'Senka. Ne podnosi svetlost',
     'of a resting orb.': 'kugle koja miruje.',
     'Or throw the orb right at it.': 'Ili baci kuglu pravo na nju.',
     'A dazed mite stays dazed': 'Ošamućena grinja ostaje ošamućena',
     'after you call your orb back.': 'i kada vratiš kuglu.',
-    'Mites turn back from a resting orb.': 'Grinje se okreću pred kuglom koja miruje.',
+    'Mites turn back from a resting orb.': 'Grinje se vraćaju kad naiđu na kuglu koja miruje.',
 
     // Level 3
     'These gardens still ring.': 'Ovi vrtovi još uvek zvone.',
