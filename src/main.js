@@ -14,8 +14,8 @@ let last = performance.now();
 let pending = 0;
 let clock = 0; // seconds of play; it drives every animation, so a pause freezes them
 let sinceFound = 0; // seconds since the level's memory was picked up
-const READ_SECONDS = 4; // time to read it before the way out opens
-let memoryShown = 0; // how far the memory's words have faded in, 0 to 1
+const READ_SECONDS = 3; // time to read it before the way out opens
+const MESSAGE_SECONDS = 5.6; // a memory's words start to fade out at 5 s
 let titleTime = null; // seconds into the level's title card, or null
 let fromBlack = false; // the card also fades in from black after walking out
 const TITLE_SECONDS = 3.2;
@@ -41,7 +41,6 @@ function frame(now) {
     if (titleTime !== null && (titleTime += STEP) > TITLE_SECONDS) titleTime = null;
     if (objects.memoryFound) sinceFound += STEP;
     if (objects.memoryFound && !objects.exitOpen && sinceFound >= READ_SECONDS) objects.openExit();
-    fadeMemory(STEP);
     // Walking off the right edge leaves the level, when the player is ready.
     if (objects.memoryFound && player.x >= level.width) {
       leaveLevel();
@@ -147,8 +146,9 @@ function draw() {
   drawAim();
   ctx.restore();
 
-  if (memoryShown > 0 && !menu.paused) {
-    ctx.globalAlpha = memoryShown * memoryShown * (3 - 2 * memoryShown); // eased
+  // Read out once; after that it is in Memories.
+  if (objects.memoryFound && !objects.revisit && !menu.paused) {
+    ctx.globalAlpha = messageFade(sinceFound);
     drawMemory(t(level.memory.text), 60, '#ffe3a3');
     ctx.globalAlpha = 1;
   }
@@ -163,13 +163,11 @@ function draw() {
   drawLevelName();
 }
 
-// The words stay while the hero is by the ending, fade away when they head
-// back, and return with them. A level walked back into is not read out again.
-function fadeMemory(dt) {
-  const near = player.x + player.w / 2 > level.memory.rect[0] - 180;
-  const wanted = objects.memoryFound && !objects.revisit && near ? 1 : 0;
-  const step = dt / 0.6;
-  memoryShown += Math.max(-step, Math.min(step, wanted - memoryShown));
+// How solid a message is, this many seconds after it was earned: it eases in,
+// stays long enough to read, and eases out.
+function messageFade(age) {
+  const x = Math.max(0, Math.min(1, age / 0.6, (MESSAGE_SECONDS - age) / 0.6));
+  return x * x * (3 - 2 * x);
 }
 
 function leaveLevel() {
@@ -380,8 +378,11 @@ function drawFragments(line) {
   }
   for (const f of flying) drawFlight(f, (clock - f.at) / FLIGHT_TIME, centre, middle);
 
-  if (menu.paused || clock - objects.recalledAt > 7) return;
+  const solid = messageFade(clock - objects.recalledAt);
+  if (menu.paused || !(solid > 0)) return;
+  ctx.globalAlpha = solid;
   drawMemory(t(level.fragments.text), view.top + 76, '#eadfff'); // under the counter
+  ctx.globalAlpha = 1;
 }
 
 // A remembered line on a dark band, broken in two or more where it is too wide.
@@ -472,7 +473,6 @@ function startLevel(index) {
   debris.pieces = [];
   debris.motes = [];
   sinceFound = 0;
-  memoryShown = 0;
   titleTime = null;
   input.clear();
   player.reset();

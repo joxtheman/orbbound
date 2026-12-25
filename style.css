@@ -101,10 +101,12 @@ body.touch #touch { display: block; }
 .panel h2 { font: 28px/1.2 Georgia, serif; color: #bff6f6; }
 
 /* The Memories journal. It scrolls when it is taller than the screen. */
-body.touch #menu-memories { box-sizing: border-box; width: 92vw; max-width: 760px; }
+body.touch #menu-memories { box-sizing: border-box; width: 76vw; max-width: 640px; }
 #memories { max-height: calc(100vh - 190px); overflow-y: auto; text-align: left; scrollbar-width: thin; scrollbar-color: #5d7890 transparent; }
 #memories section { padding: 8px 4px; border-top: 1px solid rgba(143, 180, 205, 0.25); }
-#memories h3 { margin: 0 0 4px; font-size: 14px; color: #8fe3e8; }
+#memories h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 4px; font-size: 14px; color: #8fe3e8; }
+#memories h3 .badge { flex: none; margin-right: 6px; padding: 1px 10px; border: 1.5px solid #ffd682; border-radius: 8px; background: rgba(10, 13, 30, 0.92); color: #ffe3a3; font-size: 14px; font-weight: 700; box-shadow: 0 0 9px rgba(255, 214, 130, 0.55); }
+#memories h3 .badge::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; background: linear-gradient(90deg, #fff0c4 50%, #f0b95a 50%); transform: rotate(45deg); }
 #memories p { margin: 3px 0; font: italic 16px/1.4 Georgia, serif; color: #ffe3a3; }
 #memories p.whole { color: #dccdff; }
 #memories p.forgotten { color: #7d8aa0; }

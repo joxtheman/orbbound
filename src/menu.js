@@ -98,11 +98,14 @@ const menu = (() => {
     $('memories').replaceChildren(...LEVELS.map((data, i) => {
       const entry = document.createElement('section');
       const number = t('Level {n}', { n: i + 1 });
-      entry.append(make('h3', i <= unlocked ? number + ' · ' + t(data.name) : number));
+      const { found, total } = objects.fragmentCount(i);
+      const heading = make('h3', i <= unlocked ? number + ' · ' + t(data.name) : number);
+      // Every fragment of the level found: a gold badge to show for it.
+      if (total && found === total) heading.append(make('span', found + ' / ' + total, 'badge'));
+      entry.append(heading);
       entry.append(objects.hasEnding(i)
         ? make('p', t(data.memory.text))
         : make('p', t('Still forgotten'), 'forgotten'));
-      const { found, total } = objects.fragmentCount(i);
       if (total) {
         entry.append(found === total
           ? make('p', '◆ ' + t(data.fragments.text), 'whole')
