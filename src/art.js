@@ -17,14 +17,28 @@ const art = (() => {
   };
   const THROW_TIME = 0.28, CATCH_TIME = 0.2;
 
-  // Draw once into a hidden canvas, then reuse it every frame.
-  function layer(width, height, paint) {
+  // Pictures painted ahead of time must be as fine as the screen, or they look
+  // soft when the game is shown larger than 960 by 540. Phones keep the smaller
+  // ones, to spare their memory.
+  let res = 1;
+  const wanted = () => (document.body.classList.contains('touch') ? 1
+    : Math.max(1, Math.min(view.scale, 1.6)));
+  let paintedSolids = []; // the level's stone as it was before anything moved
+
+  // Draw once into a hidden canvas, then reuse it every frame. w and h are its
+  // size in game units; the canvas itself has `fine` pixels to each of those.
+  function layer(width, height, paint, fine = res) {
     const c = document.createElement('canvas');
-    c.width = Math.ceil(width);
-    c.height = height;
-    paint(c.getContext('2d'));
+    c.width = Math.ceil(width * fine);
+    c.height = Math.ceil(height * fine);
+    c.w = c.width / fine;
+    c.h = c.height / fine;
+    const g = c.getContext('2d');
+    g.scale(fine, fine);
+    paint(g);
     return c;
   }
+  const put = (g, c, x, y) => g.drawImage(c, x, y, c.w, c.h);
   // Repeatable "random" number from 0 to 1.
   const noise = (n) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 
@@ -156,7 +170,11 @@ const art = (() => {
   }
 
   // Paint the scenery for the current level. Its theme may change the colours.
-  function load() {
+  function load(solids = level.solids) {
+    res = wanted();
+    paintedSolids = [...solids];
+    body = layer(200, 200, () => {});
+    outline = layer(200, 200, () => {});
     END = level.width;
     const t = {
       sky: ['#171d36', '#33566a', '#1d3342'], far: '#3d6072', window: '#31505f',
@@ -175,7 +193,7 @@ const art = (() => {
 
   // Distant ruins: flat, pale silhouettes.
   far = layer(WIDE + END * 0.2, H, (g) => {
-    for (let x = -20, i = 0; x < g.canvas.width; i++) {
+    for (let x = -20, i = 0; x < (g.canvas.width / res); i++) {
       const w = 55 + noise(i) * 70;
       const top = 150 + noise(i + 40) * 190;
       const points = i % 3 === 0
@@ -200,7 +218,7 @@ const art = (() => {
       shape(g, [[x, H], [x + 4, top], [x + w - 4, top], [x + w, H]], stone, line);
       shape(g, [[x - 8, top], [x - 6, top - 22], [x + w + 6, top - 24], [x + w + 8, top]], stone, line);
     };
-    for (let offset = 0; offset < g.canvas.width; offset += SCENE) {
+    for (let offset = 0; offset < (g.canvas.width / res); offset += SCENE) {
     g.save();
     g.translate(offset, 0);
     pillar(120, 190, 54);
@@ -237,7 +255,7 @@ const art = (() => {
   }
 
   // ---------- Ground: matches the collision rectangles exactly ----------
-  const roomSolids = level.solids.filter(([x, , w]) => x >= 0 && x + w <= END);
+  const roomSolids = paintedSolids.filter(([x, , w]) => x >= 0 && x + w <= END);
 
   // Parts of a rectangle's top with nothing standing on them.
   function openTop([x, y, w]) {
@@ -320,11 +338,11 @@ const art = (() => {
   // Above the cave ceiling: plain rock, with faint patches that never line up.
   roof = layer(WIDE + END * 1.15, DEEP, (g) => {
     g.fillStyle = '#0f1528';
-    g.fillRect(0, 0, g.canvas.width, DEEP);
-    for (let i = 0; i < g.canvas.width / 25; i++) {
-      glow(g, noise(i + 0.3) * g.canvas.width, noise(i * 3 + 0.7) * (DEEP - 90), 30 + noise(i + 9) * 70, '40, 52, 88', 0.22);
+    g.fillRect(0, 0, (g.canvas.width / res), DEEP);
+    for (let i = 0; i < (g.canvas.width / res) / 25; i++) {
+      glow(g, noise(i + 0.3) * (g.canvas.width / res), noise(i * 3 + 0.7) * (DEEP - 90), 30 + noise(i + 9) * 70, '40, 52, 88', 0.22);
     }
-  });
+  }, 1);
 
   // ---------- Dark leaves framing the view ----------
   function leaf(g, x, y, angle, length) {
@@ -340,15 +358,15 @@ const art = (() => {
   }
   bushes = layer(WIDE + END * 1.15, H, (g) => {
     g.fillStyle = '#0f1528';
-    for (let x = 0, i = 0; x < g.canvas.width; x += 430, i++) {
+    for (let x = 0, i = 0; x < (g.canvas.width / res); x += 430, i++) {
       for (let n = 0; n < 9; n++) { // kept low so it never hides the hero
         leaf(g, x + noise(i * 9 + n) * 90, H + 8, -Math.PI / 2 + (noise(n + i) - 0.5) * 2.2, 28 + noise(n * 3 + i) * 32);
       }
     }
-  });
+  }, 1);
   front = layer(WIDE + END * 1.15, H, (g) => {
     g.fillStyle = g.strokeStyle = '#0f1528';
-    for (let x = 0, i = 0; x < g.canvas.width; x += 430, i++) {
+    for (let x = 0, i = 0; x < (g.canvas.width / res); x += 430, i++) {
       const vx = x + 230, len = 80 + noise(i + 2) * 60; // hanging vine
       g.lineWidth = 5;
       g.beginPath();
@@ -359,10 +377,10 @@ const art = (() => {
     }
     g.beginPath(); // ragged cave ceiling
     g.moveTo(0, 0);
-    for (let x = 0; x <= g.canvas.width; x += 60) g.lineTo(x, 8 + noise(x) * 30);
-    g.lineTo(g.canvas.width, 0);
+    for (let x = 0; x <= (g.canvas.width / res); x += 60) g.lineTo(x, 8 + noise(x) * 30);
+    g.lineTo((g.canvas.width / res), 0);
     g.fill();
-  });
+  }, 1);
 
   }
 
@@ -374,12 +392,14 @@ const art = (() => {
     }
   });
 
-  const body = layer(200, 200, () => {});    // the hero is drawn here first
-  const outline = layer(200, 200, () => {}); // and its silhouette here
+  let body, outline; // the hero is drawn into one, its silhouette into the other
 
   return {
     heroScale: HERO_SCALE,
     load,
+    // The window changed size enough that the pictures should be painted again.
+    stale: () => Math.abs(wanted() - res) > 0.05,
+    repaint: () => load(paintedSolids),
 
     enemies(ctx, time) {
       for (const b of enemies.magpies) {
@@ -507,9 +527,9 @@ const art = (() => {
       skyColors.forEach((color, i) => air.addColorStop([0, 0.65, 1][i], color));
       ctx.fillStyle = air;
       ctx.fillRect(0, view.top, view.width, view.height);
-      ctx.drawImage(sky, (view.width - W) * 0.7, up * 0.08);
-      ctx.drawImage(far, -camera * 0.2, up * 0.2);
-      ctx.drawImage(mid, -camera * 0.45, up * 0.45);
+      put(ctx, sky, (view.width - W) * 0.7, up * 0.08);
+      put(ctx, far, -camera * 0.2, up * 0.2);
+      put(ctx, mid, -camera * 0.45, up * 0.45);
       for (const [x, height] of lanterns) {
         const y = height + up * 0.45;
         const sx = x - camera * 0.45;
@@ -527,7 +547,7 @@ const art = (() => {
       depth.addColorStop(1, 'rgba(4, 6, 14, 0.92)');
       ctx.fillStyle = depth;
       ctx.fillRect(0, 415 + up, view.width, Math.max(0, view.top + view.height - 415 - up));
-      ctx.drawImage(ground, -camera, up - headroom);
+      put(ctx, ground, -camera, up - headroom);
     },
 
     frame(ctx, camera, up = 0) {
@@ -874,25 +894,25 @@ const art = (() => {
     hero(ctx, time) {
       const feetX = player.x + player.w / 2, feetY = player.y + player.h;
       const g = body.getContext('2d');
-      g.clearRect(0, 0, body.width, body.height);
+      g.clearRect(0, 0, body.w, body.h);
       g.save();
       g.translate(100 - feetX, 140 - feetY);
       this.paintHero(g, time);
       g.restore();
 
       const o = outline.getContext('2d');
-      o.clearRect(0, 0, outline.width, outline.height);
-      o.drawImage(body, 0, 0);
+      o.clearRect(0, 0, outline.w, outline.h);
+      put(o, body, 0, 0);
       o.globalCompositeOperation = 'source-in';
       o.fillStyle = '#f4ecd8';
-      o.fillRect(0, 0, outline.width, outline.height);
+      o.fillRect(0, 0, outline.w, outline.h);
       o.globalCompositeOperation = 'source-over';
 
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4;
-        ctx.drawImage(outline, feetX - 100 + Math.cos(a) * 1.6, feetY - 140 + Math.sin(a) * 1.6);
+        put(ctx, outline, feetX - 100 + Math.cos(a) * 1.6, feetY - 140 + Math.sin(a) * 1.6);
       }
-      ctx.drawImage(body, feetX - 100, feetY - 140);
+      put(ctx, body, feetX - 100, feetY - 140);
     },
 
     orb(ctx, x, y, r, time) {

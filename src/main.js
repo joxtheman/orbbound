@@ -102,6 +102,7 @@ function cameraX() {
 
 function draw() {
   fit();
+  if (art.stale()) art.repaint();
   const camera = cameraX();
 
   ctx.setTransform(view.scale, 0, 0, view.scale, 0, -view.top * view.scale);
