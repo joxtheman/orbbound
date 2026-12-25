@@ -287,49 +287,75 @@ function drawFragments(line) {
   }
   // The number goes up when the fragment gets there, not when it is touched.
   const flying = objects.flights.filter((f) => clock - f.at < FLIGHT_TIME);
-  const count = (found - flying.length) + '/' + total;
   // Seconds since the latest arrival.
   const landed = Math.min(...objects.flights.map((f) => clock - f.at - FLIGHT_TIME).filter((t) => t >= 0));
   const bump = landed < 0.5 ? 1 - landed / 0.5 : 0;
   // A badge with the fragment's own shape, so it is clear there is something to
-  // pick up. A little larger on phones, where everything is drawn small.
-  const size = menu.touch ? 1.1 : 0.8;
-  const complete = found - flying.length === total;
-  const rgb = complete ? '255, 227, 163' : '206, 180, 255';
+  // pick up: a large number found, the total smaller beside it until all are
+  // found, and then both alike.
+  const k = menu.touch ? 1.1 : 0.9; // phones draw everything small
+  const shown = found - flying.length;
+  const complete = shown === total;
+  const accent = complete ? '255, 214, 130' : '184, 160, 255';
+  const big = `700 ${Math.round(22 * k)}px "Segoe UI", Roboto, system-ui, sans-serif`;
+  const small = complete ? big : `600 ${Math.round(16 * k)}px "Segoe UI", Roboto, system-ui, sans-serif`;
+  const number = String(shown), rest = ' / ' + total;
   ctx.save();
-  ctx.font = '700 20px system-ui, sans-serif';
-  const width = ctx.measureText(count).width + 44, height = 32;
-  const centre = right - (width * size) / 2, middle = line - 6;
-  const grow = size * (1 + 0.35 * bump * bump); // it swells as a fragment arrives
+  ctx.font = big;
+  const numberWidth = ctx.measureText(number).width;
+  ctx.font = small;
+  const restWidth = ctx.measureText(rest).width;
+  const height = Math.round(32 * k), gem = Math.round(14 * k);
+  const width = Math.round(gem + numberWidth + restWidth + 32 * k);
+  const centre = Math.round(right - width / 2), middle = Math.round(line - 6);
+  const swell = 1 + 0.35 * bump * bump; // it swells as a fragment arrives
   ctx.translate(centre, middle);
-  ctx.scale(grow, grow);
-  const beat = 0.5 + 0.5 * Math.sin(clock * 2.4);
-  ctx.shadowColor = `rgba(${rgb}, ${0.45 + 0.4 * beat})`;
-  ctx.shadowBlur = 8 + 10 * beat;
-  ctx.fillStyle = 'rgba(14, 18, 38, 0.82)';
-  ctx.strokeStyle = `rgb(${rgb})`;
-  ctx.lineWidth = 2;
+  ctx.scale(swell, swell);
+  const left = -Math.round(width / 2);
+  ctx.fillStyle = 'rgba(10, 13, 30, 0.92)';
+  ctx.strokeStyle = `rgba(${accent}, 0.9)`;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.roundRect(-width / 2, -height / 2, width, height, height / 2);
+  ctx.roundRect(left, -height / 2, width, height, 9 * k);
+  // A soft glow around the badge only: the numbers on it stay crisp.
+  ctx.shadowColor = `rgba(${accent}, ${0.6 + 0.2 * Math.sin(clock * 2.4)})`;
+  ctx.shadowBlur = 10 * view.scale;
   ctx.fill();
   ctx.stroke();
-  ctx.shadowBlur = 6 + 6 * beat;
-  const x = -width / 2 + 18, turn = 4 + 3 * Math.abs(Math.cos(clock * 1.4));
-  ctx.fillStyle = complete ? '#ffe3a3' : '#eadfff';
-  ctx.beginPath();
-  ctx.moveTo(x, -11); ctx.lineTo(x + turn, -1); ctx.lineTo(x + 1, 11); ctx.lineTo(x - turn, 2);
-  ctx.closePath();
-  ctx.fill();
   ctx.shadowBlur = 0;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(count, width / 2 - 12, 1);
+
+  // The gem: two flat faces, with a slow glint.
+  const x = left + 12 * k + gem / 2, half = gem / 2, tall = 10 * k;
+  const face = (side, colour) => {
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.moveTo(x, -tall);
+    ctx.lineTo(x + side * half, 0);
+    ctx.lineTo(x, tall);
+    ctx.closePath();
+    ctx.fill();
+  };
+  face(-1, complete ? '#fff0c4' : '#efe8ff');
+  face(1, complete ? '#f0b95a' : '#a98cf0');
+  const glint = Math.max(0, Math.sin(clock * 2.4));
+  ctx.fillStyle = `rgba(255, 255, 255, ${glint})`;
+  ctx.fillRect(x - 3 * k, -4 * k, 2, 2);
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  const textX = Math.round(x + half + 8 * k), base = Math.round(8 * k);
+  ctx.font = big;
+  ctx.fillStyle = complete ? '#ffe3a3' : '#ffffff';
+  ctx.fillText(number, textX, base);
+  ctx.font = small;
+  ctx.fillStyle = complete ? '#ffe3a3' : '#b9b4d6';
+  ctx.fillText(rest, textX + numberWidth, base);
   ctx.restore();
   if (bump) {
-    ctx.strokeStyle = `rgba(${rgb}, ${bump})`;
+    ctx.strokeStyle = `rgba(${accent}, ${bump})`;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(centre, middle, (24 + 24 * (1 - bump)) * size, 0, Math.PI * 2);
+    ctx.arc(centre, middle, (24 + 24 * (1 - bump)) * k, 0, Math.PI * 2);
     ctx.stroke();
   }
   for (const f of flying) drawFlight(f, (clock - f.at) / FLIGHT_TIME, centre, middle);
