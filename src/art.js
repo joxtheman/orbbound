@@ -229,17 +229,17 @@ const art = (() => {
         g.lineTo(bx + 4, y + h + (deep ? noise(i + 11) * 55 : 0)); // each crack ends somewhere else
         g.stroke();
       }
-      weather(g, x, y, w, deep ? H - y + 110 : h);
+      weather(g, x, y, w, deep ? H - y + 170 : h);
       if (w > 150 && h > 70) rune(g, x + w * 0.4, y + 58, (x / 10) % 3 | 0, '#557389');
     }
     // Deeper down the stone is lost in the dark.
     for (const [x, y, w, h] of roomSolids) {
       if (y + h < H) continue;
-      const dark = g.createLinearGradient(0, H - 25, 0, H + 110);
+      const dark = g.createLinearGradient(0, H + 10, 0, H + 190);
       dark.addColorStop(0, 'rgba(10, 14, 28, 0)');
       dark.addColorStop(1, 'rgba(10, 14, 28, 0.96)');
       g.fillStyle = dark;
-      g.fillRect(x, H - 25, w, DEEP + 25);
+      g.fillRect(x, H + 10, w, DEEP - 10);
     }
     // Moss on every open top, with drips
     for (const rect of roomSolids) {
@@ -485,7 +485,7 @@ const art = (() => {
 
     frame(ctx, camera) {
       if (view.top < 0) ctx.drawImage(roof, -camera * 1.15, 1 - DEEP);
-      ctx.drawImage(front, -camera * 1.15, 0);
+      ctx.drawImage(front, -camera * 1.15, Math.max(0, view.top));
       // Only where the level ends at the screen's edge, or they would float on the stone.
       if (view.top + view.height <= H + 1) ctx.drawImage(bushes, -camera * 1.15, 0);
       ctx.fillStyle = ctx.createPattern(grain, 'repeat');

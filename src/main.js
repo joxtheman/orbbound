@@ -8,6 +8,7 @@ const view = { width: 960, height: 540, top: 0, scale: 1, safeLeft: 0 };
 const BUTTONS = 70;  // screen pixels at the bottom of a phone for the circles
 const FLOOR = 450;   // this much of the level, from the top, stays above them
 const MIN_VIEW = 900; // never show less of the level's width than this
+const LIFT = 36;      // screen pixels the level is raised, showing more floor below
 
 let last = performance.now();
 let pending = 0;
@@ -65,7 +66,8 @@ function fit() {
     const zoom = Math.max(0.2, Math.min(room / FLOOR, box.width / MIN_VIEW));
     width = box.width / zoom;
     height = box.height / zoom;
-    top = -Math.max(0, room / zoom - FLOOR) * 0.6; // spare room: mostly ceiling
+    // Spare room is mostly ceiling. The lift never cuts far into the level.
+    top = Math.min(50, LIFT / zoom - Math.max(0, room / zoom - FLOOR) * 0.6);
     scale = zoom * Math.min(window.devicePixelRatio || 1, 2);
     safeLeft = (parseFloat(edge.left) || 0) / zoom;
   }
