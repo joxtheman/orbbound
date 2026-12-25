@@ -33,6 +33,7 @@ function frame(now) {
     objects.update();
     debris.update(STEP);
     sound.update();
+    followUp(STEP);
     pending -= STEP;
     clock += STEP;
     if (titleTime !== null && (titleTime += STEP) > TITLE_SECONDS) titleTime = null;
@@ -76,6 +77,16 @@ function fit() {
   if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
 }
 
+// Inside a tower the view follows the hero up: how far it has risen.
+let rise = 0;
+function followUp(dt) {
+  const tower = level.climb, middle = player.x + player.w / 2;
+  const inside = tower && middle > tower.left && middle < tower.right;
+  const target = inside ? Math.max(0, Math.min(tower.height, 260 - player.y)) : 0;
+  const falling = !player.dead && player.vy > 300; // keep a falling hero in sight
+  rise += (target - rise) * Math.min(1, dt * (falling ? 16 : 5));
+}
+
 function cameraX() {
   // A phone keeps the hero towards the left, to show more of what is ahead.
   const share = document.body.classList.contains('touch') ? 0.33 : 0.5;
@@ -91,9 +102,10 @@ function draw() {
   ctx.setTransform(view.scale, 0, 0, view.scale, 0, -view.top * view.scale);
   ctx.clearRect(0, view.top, view.width, view.height);
   const time = clock;
-  art.back(ctx, camera, time);
+  const up = Math.round(rise);
+  art.back(ctx, camera, time, up);
   ctx.save();
-  ctx.translate(-camera, 0);
+  ctx.translate(-camera, up);
 
   art.objects(ctx, time);
 
@@ -118,10 +130,10 @@ function draw() {
   if (!player.dead) drawPlayer();
   drawOrb();
   ctx.restore();
-  art.frame(ctx, camera);
+  art.frame(ctx, camera, up);
   // Signs and the aim path stay on top of the leaves and grain.
   ctx.save();
-  ctx.translate(-camera, 0);
+  ctx.translate(-camera, up);
   drawAim();
   ctx.restore();
 
@@ -192,6 +204,7 @@ function drawLevelName() {
   ctx.strokeText(number, left, line);
   ctx.fillStyle = '#bff6f6';
   ctx.fillText(number, left, line);
+  drawFragments(line);
   if (titleTime === null || menu.paused) return; // never behind a menu
 
   const fade = Math.max(0, Math.min(1, titleTime / 0.7, (TITLE_SECONDS - titleTime) / 0.9));
@@ -211,6 +224,101 @@ function drawLevelName() {
   ctx.font = '48px Georgia, serif';
   ctx.fillText(level.name, view.width / 2, 238);
   ctx.restore();
+  ctx.textAlign = 'left';
+}
+
+const FLIGHT_TIME = 0.9; // seconds from touching a fragment to the counter
+
+// A picked fragment bursts, swings out and dives into the counter, trailing light.
+function drawFlight(f, t, toX, toY) {
+  const fromX = f.x - cameraX(), fromY = f.y + Math.round(rise);
+  const bendX = fromX - 60, bendY = fromY - 130; // the swing before the dive
+  const at = (u) => {
+    const k = u * u * (3 - 2 * u) * u + u * (1 - u) * 0.35; // slow out, fast in
+    const a = (1 - k) ** 2, b = 2 * k * (1 - k), c = k * k;
+    return [a * fromX + b * bendX + c * toX, Math.max(view.top + 8, a * fromY + b * bendY + c * toY)];
+  };
+  const dot = (x, y, r, colour) => {
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  if (t < 0.35) { // sparks thrown out where it was taken
+    const out = t / 0.35;
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      dot(fromX + Math.cos(a) * 40 * out, fromY + Math.sin(a) * 40 * out, 3 * (1 - out), `rgba(234, 223, 255, ${1 - out})`);
+    }
+  }
+  for (let i = 14; i > 0; i--) { // the trail
+    const u = t - i * 0.022;
+    if (u <= 0) continue;
+    const [x, y] = at(u);
+    dot(x + Math.sin(i * 2.6 + t * 20) * 3, y + Math.cos(i * 1.9 + t * 17) * 3, 4.5 * (1 - i / 15), `rgba(206, 180, 255, ${0.6 * (1 - i / 15)})`);
+  }
+  const [x, y] = at(t);
+  const size = 1.7 - t; // large as it leaves, small as it arrives
+  dot(x, y, 16 * size, 'rgba(206, 180, 255, 0.28)');
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(t * 11);
+  ctx.scale(size, size);
+  ctx.fillStyle = '#eadfff';
+  ctx.strokeStyle = '#8f74c8';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -11); ctx.lineTo(7, -1); ctx.lineTo(1, 11); ctx.lineTo(-7, 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Top right, level with the level's number: fragments found out of those there.
+function drawFragments(line) {
+  const { found, total } = objects.fragmentCount(level.index);
+  if (!total) return;
+  // On a phone the sound and pause buttons lie over that corner: stop short of them.
+  const box = canvas.getBoundingClientRect(), bar = document.getElementById('toolbar').getBoundingClientRect();
+  let right = view.width - 18;
+  if (bar.bottom > box.top && bar.left < box.right && box.width) {
+    right = Math.min(right, (bar.left - box.left - 10) * (view.width / box.width));
+  }
+  // The number goes up when the fragment gets there, not when it is touched.
+  const flying = objects.flights.filter((f) => clock - f.at < FLIGHT_TIME);
+  const count = (found - flying.length) + '/' + total;
+  // Seconds since the latest arrival.
+  const landed = Math.min(...objects.flights.map((f) => clock - f.at - FLIGHT_TIME).filter((t) => t >= 0));
+  const bump = landed < 0.5 ? 1 - landed / 0.5 : 0;
+  const centre = right - ctx.measureText(count).width / 2, middle = line - 6;
+  ctx.save();
+  if (bump) { // it swells and throws a ring as the fragment arrives
+    ctx.translate(centre, middle);
+    ctx.scale(1 + 0.7 * bump * bump, 1 + 0.7 * bump * bump);
+    ctx.translate(-centre, -middle);
+  }
+  ctx.textAlign = 'right';
+  ctx.strokeText(count, right, line);
+  ctx.fillText(count, right, line);
+  ctx.restore();
+  ctx.textAlign = 'left';
+  if (bump) {
+    ctx.strokeStyle = `rgba(217, 200, 255, ${bump})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(centre, middle, 14 + 26 * (1 - bump), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  for (const f of flying) drawFlight(f, (clock - f.at) / FLIGHT_TIME, centre, middle);
+
+  if (menu.paused || clock - objects.recalledAt > 7) return;
+  ctx.fillStyle = 'rgba(21, 23, 28, 0.85)';
+  ctx.fillRect(0, view.top + 76, view.width, 80); // under the counter
+  ctx.fillStyle = '#eadfff';
+  ctx.font = 'italic 22px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(level.fragments.text, view.width / 2, view.top + 124);
   ctx.textAlign = 'left';
 }
 
@@ -278,6 +386,7 @@ function drawAim() {
 // Start a level from its beginning.
 function startLevel(index) {
   loadLevel(index);
+  rise = 0;
   art.load();
   objects.load();
   if (index > 0) objects.openEntrance();

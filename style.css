@@ -120,11 +120,14 @@ body.touch #touch { display: block; }
 .card button:disabled { opacity: 0.4; cursor: default; }
 #levels { display: grid; grid-template-columns: repeat(5, 88px); gap: 10px; justify-content: center; margin: 14px 0 4px; }
 .card #levels .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  width: 88px; height: 76px; margin: 0; padding: 4px; border-radius: 14px; }
+  width: 88px; height: 84px; margin: 0; padding: 4px; border-radius: 14px; }
 .tile b { font: 24px/1 Georgia, serif; color: #bff6f6; }
 .tile small { font-size: 10px; line-height: 1.15; }
+.tile em { font: normal 600 11px/1 system-ui, sans-serif; color: #d9c8ff; }
 .card #levels .tile.current { border-color: #ffe3a3; box-shadow: 0 0 14px rgba(255, 227, 163, 0.5); }
 .card #levels .tile:disabled { background: #161d2e; border-color: #2e3b52; opacity: 0.65; }
+#test-reset { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; font-size: 12px; color: #aebfd0; }
+.card #test-reset button { width: auto; min-width: 40px; margin: 0; padding: 4px 10px; font-size: 13px; }
 /* a little padlock */
 .lock { position: relative; width: 12px; height: 9px; margin-top: 7px; border-radius: 2px; background: #7d8ba3; }
 .lock::before { content: ''; position: absolute; left: 2px; bottom: 8px; width: 8px; height: 7px; border: 2px solid #7d8ba3; border-bottom: 0; border-radius: 5px 5px 0 0; box-sizing: border-box; }

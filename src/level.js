@@ -3,6 +3,7 @@
 // Level 1: the orb. Move, throw, press plates, reveal paths.
 const LEVEL_1 = {
   name: 'The Waking Road',
+  deadlyFalls: true, // a long enough fall breaks the hero
   width: 5640,
   height: 540,
   spawn: { x: 80, y: 400 },
@@ -29,14 +30,23 @@ const LEVEL_1 = {
     [4885, -600, 60, 940], // wall above the second door
     [5420, 300, 220, 140], // last ledge: needs the orb as a step
     [5640, 0, 40, 540],    // right wall
+    // The tower: an optional climb between the first door and the pits. Its two
+    // walls and roof keep it from being a way past anything.
+    [2390, -600, 40, 840], // right wall; the floor passes under it
+    [1980, -380, 410, 60], // roof
+    [2270, 280, 120, 30],  // too high without the orb as a step
+    [1980, 130, 130, 30],  // needs the orb as a step in mid-air
+    [1980, -140, 240, 30], // the top
   ],
+  // Inside these sides the view follows the hero upwards, this far at most.
+  climb: { left: 1980, right: 2390, height: 320 },
   // Pressure plates, and the doors they open (switchIndex points into this list).
   switches: [[1620, 432, 60, 8], [4435, 432, 50, 8]],
   doors: [
     { rect: [1935, 340, 30, 100], switchIndex: 0 },
     { rect: [4900, 340, 30, 100], switchIndex: 1 },
   ],
-  hazards: [[4790, 428, 60, 12]], // spikes
+  hazards: [[4790, 428, 60, 12], [5250, 428, 60, 12]], // spikes
   memory: {
     rect: [5550, 268, 20, 24],
     text: 'Someone kept this light burning so you could find your way home.',
@@ -49,8 +59,19 @@ const LEVEL_1 = {
     [3530, 360, 80, 16],
     [4250, 440, 90, 16], // both are lit by an orb resting on the pedestal
     [4580, 440, 90, 16],
+    [3870, 340, 80, 16], // a secret way up to the third memory fragment
+    [3765, 240, 80, 16],
+    [2180, 40, 80, 16],   // up the tower: lit by an orb hung between them
+    [2300, -50, 80, 16],
   ],
+  // Optional finds, off the main path: the centre of each, and what all of them
+  // together bring back.
+  fragments: {
+    spots: [[920, 80], [2030, -172], [3800, 130]], // early, up the tower, past the pits
+    text: 'Every dusk you walked this road with a long taper, waking the lamps one by one.',
+  },
   checkpoints: [
+    { x: 2050, y: 440 }, // at the foot of the tower
     { x: 2430, y: 440 }, // before the pits
     { x: 3990, y: 440 }, // before the final puzzle
   ],
@@ -109,7 +130,7 @@ const LEVEL_2 = {
     { rect: [2370, 340, 30, 100], switchIndex: 0 },
     { rect: [4740, 340, 30, 100], switchIndex: 1 },
   ],
-  hazards: [],
+  hazards: [[1470, 428, 60, 12], [3800, 428, 60, 12]], // spikes
   hidden: [[2890, 440, 90, 16], [3280, 440, 90, 16]],
   mites: [
     { x: 760, floor: 440, range: [530, 930] },
@@ -131,7 +152,7 @@ const LEVEL_2 = {
     { x: 4945, y: 440 }, // before the last mite, clear of the door
   ],
   signs: [
-    { x: 40, y: 300, text: 'Something else is awake down here.' },
+    { x: 40, y: 345, text: 'Something else is awake down here.' },
     { x: 500, y: 250, text: 'Throw your orb at it to daze it.' },
     { x: 1360, y: 230, text: 'This seal opens only for' },
     { x: 1360, y: 255, text: 'something heavy that stays still.' },
@@ -175,7 +196,7 @@ const LEVEL_3 = {
   ],
   switches: [[3875, 292, 50, 8]],
   doors: [{ rect: [4260, 340, 30, 100], switchIndex: 0 }],
-  hazards: [],
+  hazards: [[3000, 428, 60, 12]], // spikes
   hidden: [],
   // A struck chime holds its bridge up for `time` seconds.
   chimes: [
@@ -243,7 +264,7 @@ const LEVEL_4 = {
   switches: [[1850, 432, 60, 8], [3075, 432, 60, 8], [3360, 432, 60, 8],
              [2810, 432, 60, 8], [3975, 432, 60, 8]],
   doors: [{ rect: [3260, 340, 30, 100], switchIndex: 1 }],
-  hazards: [],
+  hazards: [[1450, 428, 60, 12]], // spikes, jumpable both ways
   hidden: [],
   // Shafts of rising air. One with `plates` or a `chime` only blows while
   // one of them is held down, or it is ringing.
@@ -271,8 +292,8 @@ const LEVEL_4 = {
   signs: [
     { x: 40, y: 300, text: 'The stair breathes here.' },
     { x: 380, y: 160, text: 'Step into the wind.' },
-    { x: 1500, y: 230, text: 'This wind sleeps' },
-    { x: 1500, y: 255, text: 'until something holds the plate.' },
+    { x: 1600, y: 230, text: 'This wind sleeps' },
+    { x: 1600, y: 255, text: 'until something holds the plate.' },
     { x: 2640, y: 180, text: 'A magpie. It takes a light' },
     { x: 2640, y: 205, text: 'left lying too long. Be quick.' },
     { x: 3330, y: 230, text: 'Shoo it with a throw first.' },
@@ -280,12 +301,66 @@ const LEVEL_4 = {
   ],
 };
 
+// Fragments are never left near a level's ending shard.
+// The optional climbs in Levels 2 to 4: the same walled shaft as Level 1's,
+// 410 px wide from x, each with its own twist. `mirror` swaps left and right.
+function towerAt(x, mirror = false) {
+  const at = (dx, y, w, h) => [x + (mirror ? 410 - dx - w : dx), y, w, h];
+  return {
+    at,
+    walls: [[x - 40, -600, 40, 840], [x + 410, -600, 40, 840], [x, -380, 410, 60]],
+    first: at(290, 280, 120, 30), // needs the orb as a step
+    second: at(0, 130, 130, 30),
+    top: at(0, -140, 240, 30),
+    steps: [at(200, 40, 80, 16), at(320, -50, 80, 16)],
+    climb: { left: x, right: x + 410, height: 320 },
+    spot: [at(30, -172, 40, 0)[0] + 20, -172],
+  };
+}
+
+// Level 2: mirrored, right at the start.
+const tower2 = towerAt(50, true);
+LEVEL_2.solids.push(...tower2.walls, tower2.first, tower2.second, tower2.top);
+LEVEL_2.hidden.push(...tower2.steps);
+LEVEL_2.climb = tower2.climb;
+// Fragments: up the tower, low over spikes, high over the island the shade patrols.
+LEVEL_2.fragments = {
+  spots: [tower2.spot, [1500, 345], [3125, 190]],
+  text: 'Children sat on these steps, and you held the light while they read.',
+};
+
+// Level 3: the first hidden step is a chime's bridge, so the climb is timed.
+const tower3 = towerAt(3090);
+LEVEL_3.solids.push(...tower3.walls, tower3.first, tower3.second, tower3.top);
+LEVEL_3.hidden.push(tower3.steps[1]);
+LEVEL_3.chimes.push({ x: 3450, y: 60, time: 8, bridge: tower3.steps[0] });
+LEVEL_3.climb = tower3.climb;
+LEVEL_3.checkpoints.push({ x: 3110, y: 440 }); // at the foot of the tower
+LEVEL_3.fragments = {
+  spots: [[230, 200], tower3.spot, [1900, 190]], // the last by the first swarm
+  text: 'She tied the last chime too high on purpose, and laughed while you jumped.',
+};
+
+// Level 4: a plate wakes a wind that carries you to the second ledge.
+const tower4 = towerAt(1130);
+LEVEL_4.solids.push(...tower4.walls, tower4.second, tower4.top);
+LEVEL_4.hidden.push(...tower4.steps);
+LEVEL_4.vents.push({ rect: tower4.at(140, 120, 90, 320), plates: [LEVEL_4.switches.length] });
+LEVEL_4.switches.push([1170, 432, 60, 8]);
+LEVEL_4.climb = tower4.climb;
+LEVEL_4.checkpoints.push({ x: 1380, y: 440 }); // at the foot of the tower
+LEVEL_4.fragments = {
+  spots: [tower4.spot, [4000, 190], [2945, 220]], // the last is in the first magpie's beak
+  held: { spot: 2, magpie: 0 }, // daze that bird to make it drop it
+  text: 'The wind on this stair once carried your laughter down to the whole street.',
+};
+
 const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4];
 
 // The level being played. loadLevel fills it with a fresh copy.
 const level = {};
 function loadLevel(index) {
-  Object.assign(level, { theme: {}, mites: [], shades: [], moths: [], chimes: [], vents: [], magpies: [], stillSeals: [] }, LEVELS[index],
+  Object.assign(level, { theme: {}, mites: [], shades: [], moths: [], chimes: [], vents: [], magpies: [], stillSeals: [], fragments: null, climb: null, deadlyFalls: false }, LEVELS[index],
     { index, solids: [...LEVELS[index].solids] }); // doors add to solids, so copy it
 }
 loadLevel(0);

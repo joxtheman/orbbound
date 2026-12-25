@@ -25,7 +25,7 @@ const orb = {
     if (!input.mouse) return null;
     const from = this.origin();
     const mouseX = input.mouse.x + cameraX();
-    const mouseY = input.mouse.y;
+    const mouseY = input.mouse.y - Math.round(rise);
     if (Math.hypot(mouseX - from.x, mouseY - from.y) > config.throwRange) return null;
 
     const point = { x: mouseX, y: mouseY, r: ORB_REST_RADIUS };

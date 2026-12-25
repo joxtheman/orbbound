@@ -2,6 +2,7 @@
 const art = (() => {
   let END;
   let sky, far, mid, ground, front, bushes, roof; // painted by load()
+  let headroom = 0; // stonework painted above the level, for a tower
   let skyColors;
   const WIDE = 1800; // scenery is painted wide enough for the longest phone
   const DEEP = 500;  // and this far past the top and bottom of the level
@@ -73,6 +74,30 @@ const art = (() => {
         const rise = (time * 34 + i * 11) % 26;
         g.fillRect(x + 8 + i * 14 + Math.sin(time * 3 + i) * 2, top - 6 - rise, 2, 6);
       }
+    }
+  }
+
+  // Something that isn't there yet: its outline breathes and sheds rising motes,
+  // so it can't be taken for part of the scenery.
+  function unseen(g, x, y, w, h, rgb, time) {
+    const pulse = 0.5 + 0.5 * Math.sin(time * 3 + x);
+    glow(g, x + w / 2, y + h / 2, Math.min(70, w * 0.7), rgb, 0.02 + 0.04 * pulse);
+    g.save();
+    g.beginPath();
+    g.moveTo(x, y); g.lineTo(x + w, y); g.lineTo(x + w - 8, y + h); g.lineTo(x + 8, y + h);
+    g.closePath();
+    g.fillStyle = `rgba(${rgb}, ${0.01 + 0.03 * pulse})`;
+    g.fill();
+    g.strokeStyle = `rgba(${rgb}, ${0.12 + 0.16 * pulse})`;
+    g.lineWidth = 2;
+    g.setLineDash([7, 6]);
+    g.lineDashOffset = -time * 14; // the dashes creep round it
+    g.stroke();
+    g.restore();
+    for (let i = 0, n = Math.max(3, Math.round(w / 40)); i < n; i++) {
+      const age = (time * 0.5 + i * 0.37) % 1; // rise and fade
+      circle(g, x + ((i + 0.5) / n) * w + Math.sin(time * 2 + i * 4) * 5, y - age * 30, 2.2 - age,
+             `rgba(${rgb}, ${0.28 * (1 - age)})`);
     }
   }
 
@@ -224,7 +249,9 @@ const art = (() => {
     return spans;
   }
 
-  ground = layer(END, H + DEEP, (g) => {
+  headroom = level.climb ? level.climb.height + 80 : 0;
+  ground = layer(END, headroom + H + DEEP, (g) => {
+    g.translate(0, headroom);
     for (const [x, y, w, h] of roomSolids) {
       const deep = y + h >= H; // stands on the bottom of the level
       const tall = deep ? h + DEEP : h;
@@ -474,15 +501,17 @@ const art = (() => {
       }
     },
 
-    back(ctx, camera, time) {
+    // `up` is how far the view has risen; far things sink by less.
+    back(ctx, camera, time, up = 0) {
       const air = ctx.createLinearGradient(0, 0, 0, H);
       skyColors.forEach((color, i) => air.addColorStop([0, 0.65, 1][i], color));
       ctx.fillStyle = air;
       ctx.fillRect(0, view.top, view.width, view.height);
-      ctx.drawImage(sky, (view.width - W) * 0.7, 0);
-      ctx.drawImage(far, -camera * 0.2, 0);
-      ctx.drawImage(mid, -camera * 0.45, 0);
-      for (const [x, y] of lanterns) {
+      ctx.drawImage(sky, (view.width - W) * 0.7, up * 0.08);
+      ctx.drawImage(far, -camera * 0.2, up * 0.2);
+      ctx.drawImage(mid, -camera * 0.45, up * 0.45);
+      for (const [x, height] of lanterns) {
+        const y = height + up * 0.45;
         const sx = x - camera * 0.45;
         if (sx < -50 || sx > view.width + 50) continue;
         glow(ctx, sx, y, 46, '255, 180, 90', 0.32 + Math.sin(time * 5 + x) * 0.04);
@@ -493,19 +522,19 @@ const art = (() => {
       }
       ctx.fillStyle = 'rgba(13, 18, 38, 0.38)'; // haze pushes the scenery back
       ctx.fillRect(0, view.top, view.width, view.height);
-      const depth = ctx.createLinearGradient(0, 415, 0, H);
+      const depth = ctx.createLinearGradient(0, 415 + up, 0, H + up);
       depth.addColorStop(0, 'rgba(4, 6, 14, 0)');
       depth.addColorStop(1, 'rgba(4, 6, 14, 0.92)');
       ctx.fillStyle = depth;
-      ctx.fillRect(0, 415, view.width, view.top + view.height - 415);
-      ctx.drawImage(ground, -camera, 0);
+      ctx.fillRect(0, 415 + up, view.width, Math.max(0, view.top + view.height - 415 - up));
+      ctx.drawImage(ground, -camera, up - headroom);
     },
 
-    frame(ctx, camera) {
+    frame(ctx, camera, up = 0) {
       if (view.top < 0) ctx.drawImage(roof, -camera * 1.15, 1 - DEEP);
       ctx.drawImage(front, -camera * 1.15, Math.max(0, view.top));
       // Only where the level ends at the screen's edge, or they would float on the stone.
-      if (view.top + view.height <= H + 1) ctx.drawImage(bushes, -camera * 1.15, 0);
+      if (view.top + view.height <= H + 1) ctx.drawImage(bushes, -camera * 1.15, up);
       ctx.fillStyle = ctx.createPattern(grain, 'repeat');
       ctx.fillRect(0, view.top, view.width, view.height);
     },
@@ -530,9 +559,7 @@ const art = (() => {
           ctx.fillStyle = '#bff6f6';
           ctx.fillRect(x + 2, y + 1, w - 4, 3);
         } else {
-          const shine = 0.18 + 0.12 * Math.sin(time * 2 + x);
-          circle(ctx, x + 2, y + 2, 1.8, `rgba(191, 246, 246, ${shine})`);
-          circle(ctx, x + w - 2, y + 2, 1.8, `rgba(191, 246, 246, ${shine})`);
+          unseen(ctx, x, y, w, h, '191, 246, 246', time);
         }
       }
 
@@ -572,10 +599,8 @@ const art = (() => {
           ctx.fillStyle = '#fff3cf';
           ctx.fillRect(x + (w * (1 - c.left / c.time)) / 2, y + h + 5, (w * c.left) / c.time, 3); // time left
           ctx.globalAlpha = 1;
-        } else {
-          for (let left = x + 20; left < x + w; left += 40) {
-            circle(ctx, left, y + 3, 1.8, `rgba(255, 224, 150, ${0.25 + 0.15 * Math.sin(time * 2 + left)})`);
-          }
+        } else if (c.bridge) {
+          unseen(ctx, x, y, w, h, '255, 224, 150', time);
         }
         ctx.strokeStyle = INK;
         ctx.lineWidth = 3;
@@ -645,6 +670,15 @@ const art = (() => {
           rune(ctx, x + w / 2, y + 22, 0, '#d8c4ff');
         }
       }
+
+      // Memory fragments still to be found: small violet slivers, slowly turning.
+      (level.fragments?.spots ?? []).forEach((spot, i) => {
+        if (objects.hasFragment(i)) return;
+        const { x, y } = objects.fragmentAt(i);
+        const cy = y + Math.sin(time * 2 + i * 2) * 3, half = 3 + 4 * Math.abs(Math.cos(time * 1.4 + i));
+        glow(ctx, x, cy, 24, '206, 180, 255', 0.55);
+        shape(ctx, [[x, cy - 11], [x + half, cy - 1], [x + 1, cy + 11], [x - half, cy + 2]], '#eadfff', '#8f74c8');
+      });
 
       if (!objects.memoryFound) { // a golden shard waiting on the last ledge
         const [x, y, w, h] = level.memory.rect;

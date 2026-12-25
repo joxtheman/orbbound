@@ -1,5 +1,6 @@
 const WIND_SPEED = 280; // how fast rising air carries the hero
 const WIND_PULL = 2600; // and how quickly it takes hold
+const FATAL_DROP = 330; // falling further than this, from the top of the jump, breaks you
 
 const player = {
   w: 24,
@@ -22,6 +23,8 @@ const player = {
     this.vx = this.vy = 0;
     this.coyote = this.buffer = this.dead = 0;
     this.grounded = false;
+    this.footing = null; // nothing stood on yet
+    this.peak = Infinity; // the highest the feet have been since then
     orb.reset();
     enemies.reset();
     objects.resetChimes();
@@ -88,11 +91,14 @@ const player = {
     const inWind = level.vents.some((v) => objects.windOn(v) && playerOverlaps(v.rect));
     this.vy = inWind ? approach(this.vy, -WIND_SPEED, WIND_PULL * dt)
                      : Math.min(this.vy + gravity * multiplier * dt, config.maxFallSpeed);
+    if (inWind) this.peak = this.y + this.h; // carried, so a fall starts where it lets go
 
     this.move(this.vx * dt, 0);
     this.grounded = false;
     this.move(0, this.vy * dt);
 
+    if (this.grounded) this.land();
+    else this.peak = Math.min(this.peak, this.y + this.h);
     for (const rect of level.hazards) {
       if (playerOverlaps(rect)) this.hurt();
     }
@@ -109,6 +115,17 @@ const player = {
       sound.play('checkpoint');
     }
     if (this.y > level.height) this.die(); // fell down a pit
+  },
+
+  // Remember what the hero stands on. A fall counts from its highest point, so
+  // jumping off a ledge is harder to survive than stepping off it.
+  land() {
+    const feet = this.y + this.h, fell = feet - this.peak;
+    const tower = level.climb, middle = this.x + this.w / 2, from = this.footing;
+    this.footing = { feet, inTower: !!tower && middle > tower.left && middle < tower.right };
+    this.peak = feet;
+    // Some levels are unforgiving all over; in the rest only the tower is.
+    if ((level.deadlyFalls || from?.inTower) && fell > FATAL_DROP) this.hurt();
   },
 
   // Move along one axis and push back out of any solid.

@@ -49,10 +49,43 @@ const menu = (() => {
       if (open) name.textContent = LEVELS[i].name;
       else name.className = 'lock';
       tile.append(number, name);
+      const { found, total } = i < LEVELS.length ? objects.fragmentCount(i) : { total: 0 };
+      if (open && total) {
+        const count = document.createElement('em');
+        count.textContent = found + ' / ' + total;
+        tile.append(count);
+        tile.setAttribute('aria-label', tile.getAttribute('aria-label') + ', ' + found + ' of ' + total + ' memory fragments');
+      }
       tile.addEventListener('click', () => begin(i));
       tiles.push(tile);
     }
     $('levels').replaceChildren(...tiles);
+    drawTestRow();
+  }
+
+  // Only for testing: on this computer, or with ?test in the address.
+  const testing = ['localhost', '127.0.0.1'].includes(location.hostname) ||
+                  new URLSearchParams(location.search).has('test');
+
+  function drawTestRow() {
+    const row = $('test-reset');
+    row.hidden = !testing;
+    if (!testing) return;
+    const label = document.createElement('span');
+    label.textContent = 'Test: reset fragments';
+    const button = (text, index) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.addEventListener('click', () => {
+        objects.resetFragments(index);
+        drawChapter();
+      });
+      return b;
+    };
+    row.replaceChildren(label,
+      ...LEVELS.map((_, i) => button('L' + (i + 1), i)),
+      button('All'));
   }
 
   // The main button says which level it leads to.

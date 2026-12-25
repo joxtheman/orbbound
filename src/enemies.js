@@ -8,7 +8,10 @@
 // stays on it until the orb leaves. Walls don't stop it.
 // A swarm is many moths: too tall to jump, until light draws it into a ball.
 // Magpie: an orb left in sight for too long is snatched and carried to its
-// perch. Recalling frees the orb; a thrown orb sends the bird reeling.
+// perch. Recalling frees the orb; a thrown orb sends the bird reeling. One that
+// holds a memory fragment lets go of it then, and it falls to the floor. Once
+// it has its wits back it takes the fragment again, wherever the orb is, and
+// then goes for the orb if that is lying in sight.
 const MITE_W = 34, MITE_H = 22;
 const MITE_SPEED = 60;
 const MITE_DAZE = 6;     // seconds
@@ -32,6 +35,19 @@ const BIRD_PATIENCE = 1.8; // seconds an orb can lie in sight
 const BIRD_SWOOP = 300;
 const BIRD_CARRY = 170;
 const BIRD_DAZE = 8;       // seconds after being struck
+
+// Whatever a struck magpie let go of falls until something is under it.
+function dropLoose(thing, dt) {
+  const under = level.solids
+    .filter(([x, y, w]) => thing.x >= x && thing.x <= x + w && y >= thing.y)
+    .reduce((top, [, y]) => Math.min(top, y), level.height);
+  thing.vy += 1400 * dt;
+  thing.y += thing.vy * dt;
+  if (thing.y >= under - 14) {
+    thing.y = under - 14;
+    thing.landed = true;
+  }
+}
 
 function keepOut(s, x, y, radius) {
   const reach = radius + SHADE_R;
@@ -64,6 +80,7 @@ const enemies = {
     this.magpies = level.magpies.map((b) => ({
       x: b.x, y: b.y, homeX: b.x, homeY: b.y, sight: b.sight,
       state: 'perch', watch: 0, dazed: 0, facing: -1,
+      loose: null, // where anything it carried has fallen to
     }));
     this.moths = level.moths.map((m) => {
       const swarm = m.top !== undefined;
@@ -89,7 +106,9 @@ const enemies = {
       b.dazed = BIRD_DAZE;
       b.watch = 0;
       b.state = 'perch';
+      b.loose ??= { x: b.x + b.facing * 24, y: b.y + 4, vy: -160, landed: false };
     }
+    if (b.loose && !b.loose.landed) dropLoose(b.loose, dt);
     if (b.dazed > 0) { // harmless, limping home
       b.dazed = Math.max(0, b.dazed - dt);
       fly(b.homeX, b.homeY, BIRD_CARRY);
@@ -97,12 +116,23 @@ const enemies = {
     }
 
     const lying = orb.state === 'resting';
-    if (b.state !== 'perch' && !lying) b.state = 'perch'; // the orb got away
+    const seen = lying && Math.hypot(orb.x - b.homeX, orb.y - b.homeY) <= b.sight;
+    const held = level.fragments?.held;
+    // Its own fragment, lying where it was dropped and not yet taken by the hero.
+    const dropped = !!b.loose?.landed && !!held && this.magpies[held.magpie] === b &&
+                    !objects.hasFragment(held.spot);
+    if ((b.state === 'swoop' || b.state === 'carry') && !lying) b.state = 'perch'; // the orb got away
+    if (b.state === 'fetch' && !dropped) b.state = 'perch'; // the hero got there first
     if (b.state === 'perch') {
       fly(b.homeX, b.homeY, BIRD_CARRY);
-      const seen = lying && Math.hypot(orb.x - b.homeX, orb.y - b.homeY) <= b.sight;
-      b.watch = seen ? b.watch + dt : 0;
-      if (b.watch >= BIRD_PATIENCE) { b.state = 'swoop'; this.snatches++; }
+      b.watch = seen || dropped ? b.watch + dt : 0;
+      if (b.watch >= BIRD_PATIENCE) { b.state = dropped ? 'fetch' : 'swoop'; this.snatches++; }
+    } else if (b.state === 'fetch') {
+      fly(b.loose.x, b.loose.y - 8, BIRD_SWOOP);
+      if (Math.hypot(b.loose.x - b.x, b.loose.y - 8 - b.y) < 6) {
+        b.loose = null; // back in its beak
+        b.state = seen ? 'swoop' : 'perch';
+      }
     } else if (b.state === 'swoop') {
       fly(orb.x, orb.y - 18, BIRD_SWOOP);
       if (Math.hypot(orb.x - b.x, orb.y - 18 - b.y) < 6) b.state = 'carry';

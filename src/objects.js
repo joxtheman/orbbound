@@ -14,6 +14,12 @@ const DOOR_RETREAT = 16;     // stepping back this far lets go of it
 const CHIME_R = 18;
 const CHIME_AIM = 14; // how far a throw may miss and still strike
 
+// Memory fragments, remembered in this browser: { level index: [spot, ...] }.
+const FRAGMENT_KEY = 'orbbound-fragments-3';
+const FRAGMENT_SIZE = 28; // how close counts as touching one
+let fragmentsFound = {};
+try { fragmentsFound = JSON.parse(localStorage.getItem(FRAGMENT_KEY)) || {}; } catch {}
+
 const objects = {
   switches: [], doors: [], hidden: [], chimes: [],
   wasFlying: false, // so a throw that stops on a chime still strikes it
@@ -27,6 +33,8 @@ const objects = {
       closest: Infinity, farthest: 0, retreating: false }));
     this.hidden = level.hidden.map((rect) => ({ rect, lit: false }));
     this.memoryFound = this.revisit = false;
+    this.recalledAt = -Infinity; // when the last fragment of this level was found
+    this.flights = []; // fragments on their way to the counter
     this.chimes = [];
     this.resetChimes();
   },
@@ -50,6 +58,49 @@ const objects = {
       if (c.bridge) setSolid(c.bridge, c.left > 0);
     }
     this.wasFlying = orb.state === 'flying';
+  },
+
+  // How many fragments of a level have been found, and how many it holds.
+  fragmentCount(index) {
+    const total = LEVELS[index].fragments?.spots.length ?? 0;
+    return { found: Math.min(total, fragmentsFound[index]?.length ?? 0), total };
+  },
+
+  // For testing: hide them again, in one level or (with no index) in all.
+  resetFragments(index) {
+    this.flights = [];
+    if (index === undefined) fragmentsFound = {};
+    else delete fragmentsFound[index];
+    try { localStorage.setItem(FRAGMENT_KEY, JSON.stringify(fragmentsFound)); } catch {}
+  },
+
+  hasFragment(spot) {
+    return !!fragmentsFound[level.index]?.includes(spot);
+  },
+
+  // Where a fragment is now. One a magpie holds hangs from its beak, wherever
+  // it flies, until it has been made to drop it; only then can it be taken.
+  fragmentAt(i) {
+    const [x, y] = level.fragments.spots[i];
+    const held = level.fragments.held;
+    if (held?.spot !== i) return { x, y, free: true };
+    const b = enemies.magpies[held.magpie];
+    if (b.loose) return { x: b.loose.x, y: b.loose.y, free: true };
+    return { x: b.x + b.facing * 24, y: b.y + 4, free: false };
+  },
+
+  // Saved the moment it is touched, so dying afterwards does not lose it.
+  updateFragments() {
+    (level.fragments?.spots ?? []).forEach((spot, i) => {
+      const half = FRAGMENT_SIZE / 2, { x, y, free } = this.fragmentAt(i);
+      if (!free || this.hasFragment(i) || !playerOverlaps([x - half, y - half, FRAGMENT_SIZE, FRAGMENT_SIZE])) return;
+      (fragmentsFound[level.index] ??= []).push(i);
+      this.flights.push({ x, y, at: clock });
+      try { localStorage.setItem(FRAGMENT_KEY, JSON.stringify(fragmentsFound)); } catch {}
+      const { found, total } = this.fragmentCount(level.index);
+      if (found === total) this.recalledAt = clock;
+      sound.play(found === total ? 'memory' : 'checkpoint');
+    });
   },
 
   vents() {
@@ -83,8 +134,11 @@ const objects = {
     door.fromBehind = player.x + player.w / 2 > x + w / 2;
 
     const away = Math.max(0, player.x - (x + w));
+    // Only someone on the doorway's own level counts: standing on something as
+    // high as its top or higher leaves it shut. A jump from the floor still counts.
+    const stood = player.footing?.feet ?? player.y + player.h;
     const near = door.fromBehind && !player.dead && away < DOOR_FROM &&
-                 player.y < y + h && player.y + player.h > y - 140; // a jump still counts
+                 stood > y && player.y < y + h && player.y + player.h > y - 140;
     if (!near) {
       door.closest = Infinity;
       door.retreating = false;
@@ -138,6 +192,7 @@ const objects = {
         : playerOverlaps(s.rect) || (orb.state === 'resting' && touches(orb, ...s.rect));
     }
     for (const door of this.doors) this.moveDoor(door);
+    this.updateFragments();
     this.updateChimes();
     for (const p of this.hidden) {
       p.lit = orb.state === 'resting' && lightReaches(p.rect);
