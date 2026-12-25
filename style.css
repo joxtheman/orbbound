@@ -95,6 +95,14 @@ body.touch #touch { display: block; }
 .card.panel { min-width: 280px; padding: 18px 24px 22px; border: 1px solid #5d7890; border-radius: 16px; background: #141c30; box-shadow: 0 0 40px rgba(95, 196, 200, 0.25); }
 .panel h2 { font: 28px/1.2 Georgia, serif; color: #bff6f6; }
 
+/* Small on phones, so they do not crowd the fragment count. The tap area
+   reaches further than the button looks. */
+body.touch #toolbar { gap: 8px; }
+body.touch #toolbar button { position: relative; min-height: 24px; padding: 2px 7px; font-size: 11px; line-height: 1.4; opacity: 0.7; }
+body.touch #toolbar button::after { content: ''; position: absolute; inset: -8px -4px; }
+body.touch #toolbar #open-menu { width: 26px; padding: 0; gap: 3px; }
+body.touch #open-menu span { width: 3px; height: 10px; }
+
 /* Main menu: the current level glows faintly behind it */
 #menu { background: radial-gradient(ellipse at 50% 35%, rgba(38, 70, 104, 0.86), rgba(8, 11, 24, 0.96) 70%); }
 .orb-mark { width: 34px; height: 34px; margin: 0 auto 6px; border-radius: 50%;
