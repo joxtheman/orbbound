@@ -71,6 +71,11 @@ function fit() {
     top = Math.min(50, LIFT / zoom - Math.max(0, room / zoom - FLOOR) * 0.6);
     scale = zoom * Math.min(window.devicePixelRatio || 1, 2);
     safeLeft = (parseFloat(edge.left) || 0) / zoom;
+  } else if (!touch) {
+    // Draw at the size it is shown, pixel for pixel: stretching or shrinking
+    // a fixed 960 by 540 picture makes it soft.
+    const shown = canvas.getBoundingClientRect().width;
+    if (shown) scale = (shown / width) * Math.min(window.devicePixelRatio || 1, 2);
   }
   Object.assign(view, { width, height, top, scale, safeLeft });
   const w = Math.round(width * scale), h = Math.round(height * scale);
@@ -286,8 +291,8 @@ function drawFragments(line) {
   const landed = Math.min(...objects.flights.map((f) => clock - f.at - FLIGHT_TIME).filter((t) => t >= 0));
   const bump = landed < 0.5 ? 1 - landed / 0.5 : 0;
   // A badge with the fragment's own shape, so it is clear there is something to
-  // pick up. Larger on phones, where everything is drawn small.
-  const size = menu.touch ? 1.45 : 0.9;
+  // pick up. A little larger on phones, where everything is drawn small.
+  const size = menu.touch ? 1.1 : 0.8;
   const complete = found - flying.length === total;
   const rgb = complete ? '255, 227, 163' : '206, 180, 255';
   ctx.save();
