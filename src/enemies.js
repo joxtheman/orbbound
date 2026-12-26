@@ -199,6 +199,9 @@ const enemies = {
 
     for (const b of this.magpies) this.updateMagpie(b, dt, thrown);
 
+    // The hero is drawn taller and wider than the box that walks on floors, and
+    // moths hurt whatever of the hero is seen to touch them.
+    const hero = { x: player.x - REACH_SIDE, y: player.y - REACH_UP, w: player.w + 2 * REACH_SIDE, h: player.h + REACH_UP };
     for (const m of this.moths) {
       m.lured = orb.state === 'resting' && Math.hypot(orb.x - m.x, orb.y - m.y) <= MOTH_SIGHT;
       const home = Math.max(m.min, Math.min(m.x, m.max));
@@ -222,14 +225,17 @@ const enemies = {
         const want = home ? m.tall : SWARM_HALF_WIDTH;
         const change = SWARM_GATHER * dt;
         m.half += Math.max(-change, Math.min(change, want - m.half));
-        if (playerOverlaps([m.x - SWARM_HALF_WIDTH + 3, m.y - m.half + 3,
-                            2 * SWARM_HALF_WIDTH - 6, 2 * m.half - 3])) player.hurt();
+        // As wide and tall as it looks. It must reach past the orb it sits on,
+        // or a hero standing on that orb would be among moths and unharmed.
+        const reachX = SWARM_HALF_WIDTH + 2, reachY = m.half + 2;
+        if (hero.x < m.x + reachX && hero.x + hero.w > m.x - reachX &&
+            hero.y < m.y + reachY && hero.y + hero.h > m.y - reachY) player.hurt();
         continue;
       }
       // Its body is round, so measure from the nearest point of the hero.
-      const nearX = Math.max(player.x, Math.min(m.x, player.x + player.w));
-      const nearY = Math.max(player.y, Math.min(m.y, player.y + player.h));
-      if (!player.dead && Math.hypot(m.x - nearX, m.y - nearY) < MOTH_R - 6) player.hurt();
+      const nearX = Math.max(hero.x, Math.min(m.x, hero.x + hero.w));
+      const nearY = Math.max(hero.y, Math.min(m.y, hero.y + hero.h));
+      if (!player.dead && Math.hypot(m.x - nearX, m.y - nearY) < MOTH_R - 3) player.hurt(); // past the orb it sits on
     }
   },
 };

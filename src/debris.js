@@ -10,6 +10,11 @@ const PUDDLE_LIFE = 2.4;     // how long the puddle takes to dry up
 const DEBRIS_MAX_AIR = 4;    // a shard that never lands is removed
 
 // Which colour each part of the body breaks into, top row first.
+// A thrown orb does not outlive its hero: it explodes, its pieces of light
+// flying out in a ring until they are gone.
+const ORB_PIECES = 30;
+const ORB_BURST_TIME = 0.9;
+
 const DEBRIS_BODY = [
   ['hood', 'hood', 'hood', 'hood'],
   ['hood', 'face', 'eye', 'hood'],
@@ -26,6 +31,60 @@ const DEBRIS_COLORS = {
 const debris = {
   pieces: [],
   motes: [],
+  orbBurst: null,
+
+  breakOrb(x, y) {
+    const pieces = [];
+    for (let i = 0; i < ORB_PIECES; i++) {
+      const a = (i / ORB_PIECES) * Math.PI * 2 + (Math.random() - 0.5) * 0.15;
+      pieces.push({ a, reach: i % 3 ? 62 + Math.random() * 26 : 100 + Math.random() * 20, size: 2 + Math.random() * 2.5 });
+    }
+    this.orbBurst = { x, y, pieces, age: 0 };
+  },
+
+  // Where one piece of the orb is, this long after it broke: fast, then slowing.
+  orbPiece(p, age) {
+    const b = this.orbBurst;
+    const out = (1 - (1 - Math.min(1, age / ORB_BURST_TIME)) ** 3) * 1.25;
+    return [b.x + Math.cos(p.a) * p.reach * out, b.y + Math.sin(p.a) * p.reach * out];
+  },
+
+  drawOrbBurst(ctx) {
+    const b = this.orbBurst;
+    if (!b) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (b.age < 0.4) { // the flash and its ring
+      const k = b.age / 0.4;
+      const flash = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 20 + 60 * k);
+      flash.addColorStop(0, `rgba(235, 255, 255, ${0.9 * (1 - k)})`);
+      flash.addColorStop(1, 'rgba(143, 227, 232, 0)');
+      ctx.fillStyle = flash;
+      ctx.fillRect(b.x - 90, b.y - 90, 180, 180);
+      ctx.strokeStyle = `rgba(191, 246, 246, ${1 - k})`;
+      ctx.lineWidth = 1 + 4 * (1 - k);
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 14 + 100 * (1 - (1 - k) ** 2), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const fade = Math.min(1, (ORB_BURST_TIME - b.age) / 0.45);
+    for (const p of b.pieces) {
+      const [x, y] = this.orbPiece(p, b.age);
+      const [fromX, fromY] = this.orbPiece(p, Math.max(0, b.age - 0.06));
+      ctx.strokeStyle = `rgba(143, 227, 232, ${0.7 * fade})`; // a short tail
+      ctx.lineWidth = p.size;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.fillStyle = `rgba(242, 255, 255, ${fade})`;
+      ctx.beginPath();
+      ctx.arc(x, y, p.size * 0.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  },
 
   // Break the hero's rectangle into shards that burst away from its middle.
   burst(x, y, w, h) {
@@ -62,6 +121,7 @@ const debris = {
   },
 
   update(dt) {
+    if (this.orbBurst && (this.orbBurst.age += dt) >= ORB_BURST_TIME) this.orbBurst = null;
     for (const p of this.pieces) {
       p.age += dt;
       p.vy += DEBRIS_GRAVITY * dt;
@@ -160,6 +220,7 @@ const debris = {
       ctx.fillRect(m.x - 1.5, m.y - 1.5, 3, 3);
     }
     ctx.globalAlpha = 1;
+    this.drawOrbBurst(ctx);
   },
 };
 

@@ -158,6 +158,11 @@ body.touch #open-menu span { width: 3px; height: 10px; }
 #levels { display: grid; grid-template-columns: repeat(5, 88px); gap: 10px; justify-content: center; margin: 14px 0 4px; }
 .card #levels .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   width: 88px; height: 84px; margin: 0; padding: 4px; border-radius: 14px; }
+.card #levels .tile { position: relative; }
+.tile.passed::after, .doorway { width: 9px; height: 12px; border: 1.5px solid #ffd682; border-bottom-width: 0; border-radius: 6px 6px 0 0; background: #fff0c4; box-shadow: 0 0 7px rgba(255, 214, 130, 0.9); }
+.tile.passed::after { content: ''; position: absolute; top: 6px; right: 7px; }
+.door-note { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 6px; font-size: 12px; color: #aebfd0; }
+.doorway { display: inline-block; flex: none; }
 .tile b { font: 24px/1 Georgia, serif; color: #bff6f6; }
 .tile small { font-size: 10px; line-height: 1.15; }
 .tile em { font: normal 600 11px/1 system-ui, sans-serif; color: #d9c8ff; }

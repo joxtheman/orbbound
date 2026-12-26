@@ -58,6 +58,10 @@ const menu = (() => {
         tile.append(count);
         tile.setAttribute('aria-label', tile.getAttribute('aria-label') + ', ' + t('{found} of {total} memory fragments', { found, total }));
       }
+      if (open && objects.doorOpened(i)) {
+        tile.classList.add('passed'); // a small open doorway in the corner
+        tile.setAttribute('aria-label', tile.getAttribute('aria-label') + ', ' + t('door opened'));
+      }
       tile.addEventListener('click', () => begin(i));
       tiles.push(tile);
     }
@@ -77,7 +81,9 @@ const menu = (() => {
       b.textContent = text;
       b.addEventListener('click', () => {
         objects.resetFragments(index);
-        drawChapter();
+        lockAfter(index ?? 0);
+        finished = false;
+        refresh();
       });
       return b;
     };

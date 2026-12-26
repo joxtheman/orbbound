@@ -610,17 +610,30 @@ const art = (() => {
         const [x, y, w, h] = c.bridge ?? [0, 0, 0, 0]; // some only wake the wind
         const ringing = c.left > 0;
         const fading = ringing && c.left < 1.5 && Math.sin(time * 18) < 0;
-        if (ringing && c.bridge) {
-          ctx.globalAlpha = fading ? 0.35 : 1;
-          glow(ctx, x + w / 2, y + 6, w * 0.55, '255, 214, 130', 0.25);
-          for (let left = x; left < x + w; left += 40) {
-            shape(ctx, [[left + 2, y], [left + 38, y], [left + 34, y + h], [left + 6, y + h]], '#e9c46a', INK);
+        if (c.bridge) {
+          const [from, , span] = c.deck; // the part that is there now
+          if (c.span < 1) unseen(ctx, x, y, w - span, h, '255, 224, 150', time);
+          if (c.span > 0) {
+            ctx.save();
+            ctx.globalAlpha = fading ? 0.35 : 1;
+            glow(ctx, from + span / 2, y + 6, span * 0.55, '255, 214, 130', 0.25);
+            ctx.beginPath(); // the planks stay put, and are uncovered or covered
+            ctx.rect(from, y - 4, span + 2, h + 8);
+            ctx.clip();
+            for (let left = x; left < x + w; left += 40) {
+              shape(ctx, [[left + 2, y], [left + 38, y], [left + 34, y + h], [left + 6, y + h]], '#e9c46a', INK);
+            }
+            ctx.restore();
+            if (c.span < 1) { // a bright tip where it is growing or drawing back
+              glow(ctx, from, y + h / 2, 26, '255, 244, 200', 0.9);
+              ctx.fillStyle = '#fff6da';
+              ctx.fillRect(from - 1, y - 2, 3, h + 4);
+            }
           }
-          ctx.fillStyle = '#fff3cf';
-          ctx.fillRect(x + (w * (1 - c.left / c.time)) / 2, y + h + 5, (w * c.left) / c.time, 3); // time left
-          ctx.globalAlpha = 1;
-        } else if (c.bridge) {
-          unseen(ctx, x, y, w, h, '255, 224, 150', time);
+          if (ringing) {
+            ctx.fillStyle = '#fff3cf';
+            ctx.fillRect(x + (w * (1 - c.left / c.time)) / 2, y + h + 5, (w * c.left) / c.time, 3); // time left
+          }
         }
         ctx.strokeStyle = INK;
         ctx.lineWidth = 3;
@@ -691,21 +704,14 @@ const art = (() => {
         }
       }
 
-      // Memory fragments still to be found: small violet slivers, slowly turning.
+      // Memory fragments still to be found: living drops of violet light.
       (level.fragments?.spots ?? []).forEach((spot, i) => {
         if (objects.hasFragment(i)) return;
         const { x, y } = objects.fragmentAt(i);
-        const cy = y + Math.sin(time * 2 + i * 2) * 3, half = 3 + 4 * Math.abs(Math.cos(time * 1.4 + i));
-        glow(ctx, x, cy, 24, '206, 180, 255', 0.55);
-        shape(ctx, [[x, cy - 11], [x + half, cy - 1], [x + 1, cy + 11], [x - half, cy + 2]], '#eadfff', '#8f74c8');
+        const cy = y + Math.sin(time * 2 + i * 2) * 3;
+        drawDrop(ctx, x, cy, 13, time, i);
       });
 
-      if (!objects.memoryFound) { // a golden shard waiting on the last ledge
-        const [x, y, w, h] = level.memory.rect;
-        const cy = y + h / 2 + Math.sin(time * 2.5) * 3;
-        glow(ctx, x + w / 2, cy, 36, '255, 227, 163', 0.55);
-        shape(ctx, [[x + w / 2, cy - h / 2], [x + w, cy], [x + w / 2, cy + h / 2], [x, cy]], '#ffe3a3', '#c79a5b');
-      }
     },
 
     // A checkpoint: a stone light shrine. Cold until touched, then it keeps a
@@ -773,6 +779,13 @@ const art = (() => {
       }
       if (pose.orbState === 'returning' && orb.state === 'held') pose.caughtAt = time;
       pose.orbState = orb.state;
+      if (gate.threw && gate.threw !== pose.threw) { // a fragment leaves the same hand
+        pose.threw = gate.threw;
+        const speed = Math.hypot(gate.threw.vx, gate.threw.vy) || 1;
+        pose.thrownAt = time;
+        pose.aimX = gate.threw.vx / speed;
+        pose.aimY = gate.threw.vy / speed;
+      }
 
       const clamp = (v) => Math.max(0, Math.min(1, v));
       const run = clamp(Math.abs(vx) / config.runSpeed);
@@ -869,7 +882,7 @@ const art = (() => {
       const held = orb.state === 'held';
       let handX = held ? 16 : 8 + stride * 5 - 14 * rise + 4 * fall;
       let handY = held ? -12 : -13 - 4 * rise - 17 * fall;
-      if (!held && thrown < 1) {
+      if (thrown < 1) {
         // Follow-through: the arm sweeps down past the direction of the throw.
         const angle = Math.atan2(pose.aimY, pose.aimX * facing) - 0.7 + 1.5 * (1 - (1 - thrown) ** 3);
         handX = 1 + Math.cos(angle) * 19;

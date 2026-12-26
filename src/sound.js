@@ -73,6 +73,16 @@ const sound = (() => {
     envelope(ctx, filter, source, start, length, level);
   }
 
+  // Stone taking something made for it: a knock, a clunk home, then its note.
+  function fit(c, d, note) {
+    hiss(c, d, 1400, 300, 0, 0.09, 0.9);
+    tone(c, d, 'square', 190, 90, 0, 0.08, 0.3);
+    hiss(c, d, 700, 120, 0.11, 0.22, 1);
+    tone(c, d, 'sine', 110, 48, 0.11, 0.4, 0.9);
+    tone(c, d, 'sine', note, note, 0.16, 1.1, 0.34);
+    tone(c, d, 'triangle', note * 2, note * 2, 0.16, 0.6, 0.08);
+  }
+
   const effects = {
     jump(c, d) { // soft and short, as it is heard very often
       tone(c, d, 'sine', 240, 430, 0, 0.11, 0.22);
@@ -145,6 +155,31 @@ const sound = (() => {
         const pitch = 500 + Math.random() * 900;
         tone(c, d, 'square', pitch, pitch * 0.7, 0.06 + i * 0.05 + Math.random() * 0.03, 0.05, 0.14);
       }
+    },
+    locked(c, d) { // a dull, heavy refusal
+      tone(c, d, 'sine', 90, 45, 0, 0.5, 0.7);
+      tone(c, d, 'square', 130, 80, 0.03, 0.2, 0.12);
+      hiss(c, d, 400, 120, 0, 0.3, 0.5);
+    },
+    slot1(c, d) { fit(c, d, 523); }, // each a step higher, the three a chord
+    slot2(c, d) { fit(c, d, 659); },
+    slot3(c, d) { fit(c, d, 784); },
+    gate(c, d) { // three seconds of a very big, very old, rusted door
+      for (let i = 0; i < 10; i++) {
+        const at = i * 0.29 + Math.random() * 0.06;
+        hiss(c, d, 150 + Math.random() * 110, 70, at, 0.55, 1);
+        tone(c, d, 'sawtooth', 34 + Math.random() * 14, 30, at, 0.5, 0.28);
+        tone(c, d, 'sine', 62, 48, at, 0.55, 0.4);
+        const squeal = 330 + Math.random() * 420;
+        if (i % 2 === 0) tone(c, d, 'sawtooth', squeal, squeal * 0.7, at + 0.1, 0.45, 0.05);
+      }
+      tone(c, d, 'sine', 100, 26, GATE_SWING, 1.3, 1); // it comes to rest
+      hiss(c, d, 700, 60, GATE_SWING, 0.9, 1);
+      tone(c, d, 'triangle', 415, 392, GATE_SWING, 1.6, 0.08);
+    },
+    orbBreak(c, d) { // glass and light
+      hiss(c, d, 4200, 1200, 0, 0.3, 0.45);
+      [1760, 2350, 3100].forEach((note, i) => tone(c, d, 'sine', note, note * 0.55, i * 0.03, 0.5, 0.14));
     },
     memory(c, d) {
       [523, 659, 784, 1047].forEach((note, i) => { // a slow rising chord

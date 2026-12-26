@@ -14,14 +14,13 @@ let last = performance.now();
 let pending = 0;
 let clock = 0; // seconds of play; it drives every animation, so a pause freezes them
 let sinceFound = 0; // seconds since the level's memory was picked up
-const READ_SECONDS = 3; // time to read it before the way out opens
 const MESSAGE_SECONDS = 5.6; // a memory's words start to fade out at 5 s
 let titleTime = null; // seconds into the level's title card, or null
 let fromBlack = false; // the card also fades in from black after walking out
 const TITLE_SECONDS = 3.2;
 const SAVE_KEY = 'orbbound-level';
 const UNLOCK_KEY = 'orbbound-unlocked';
-let unlocked = 0; // the furthest level ever entered
+let unlocked = 0; // the furthest level that can be played
 
 function frame(now) {
   // Cap the gap so a background tab doesn't teleport the player.
@@ -33,6 +32,7 @@ function frame(now) {
     orb.update(STEP);
     enemies.update(STEP);
     objects.update();
+    gate.update(STEP);
     debris.update(STEP);
     sound.update();
     followUp(STEP);
@@ -40,9 +40,8 @@ function frame(now) {
     clock += STEP;
     if (titleTime !== null && (titleTime += STEP) > TITLE_SECONDS) titleTime = null;
     if (objects.memoryFound) sinceFound += STEP;
-    if (objects.memoryFound && !objects.exitOpen && sinceFound >= READ_SECONDS) objects.openExit();
     // Walking off the right edge leaves the level, when the player is ready.
-    if (objects.memoryFound && player.x >= level.width) {
+    if (objects.exitOpen && player.x >= level.width) {
       leaveLevel();
       pending = 0;
     }
@@ -90,7 +89,9 @@ let rise = 0;
 function followUp(dt) {
   const tower = level.climb, middle = player.x + player.w / 2;
   const inside = tower && middle > tower.left && middle < tower.right;
-  const target = inside ? Math.max(0, Math.min(tower.height, 260 - player.y)) : 0;
+  let target = inside ? Math.max(0, Math.min(tower.height, 260 - player.y)) : 0;
+  // A door on high ground: look up far enough to see all of it.
+  if (player.x > gate.x - 420 && player.y < gate.floor) target = Math.max(target, 320 - gate.floor);
   const falling = !player.dead && player.vy > 300; // keep a falling hero in sight
   rise += (target - rise) * Math.min(1, dt * (falling ? 16 : 5));
 }
@@ -117,6 +118,7 @@ function draw() {
   ctx.translate(-camera, up);
 
   art.objects(ctx, time);
+  gate.draw(ctx, time);
 
   for (const c of level.checkpoints) {
     art.lamp(ctx, c.x, c.y, player.checkpoint === c, player.lit.get(c), time);
@@ -138,6 +140,7 @@ function draw() {
   debris.draw(ctx);
   if (!player.dead) drawPlayer();
   drawOrb();
+  gate.front(ctx, time);
   ctx.restore();
   art.frame(ctx, camera, up);
   // Signs and the aim path stay on top of the leaves and grain.
@@ -149,13 +152,21 @@ function draw() {
   // Read out once; after that it is in Memories.
   if (objects.memoryFound && !objects.revisit && !menu.paused) {
     ctx.globalAlpha = messageFade(sinceFound);
-    drawMemory(t(level.memory.text), 60, '#ffe3a3');
+    drawMemory(t(level.memory.text), view.top + 92, '#ffe3a3');
+    ctx.globalAlpha = 1;
+  }
+  // What the door asks for, or why it stays shut: up where all words are read.
+  if (gate.warning > 0 && !menu.paused) {
+    ctx.globalAlpha = gate.warning;
+    drawMemory(gate.told === 'hint'
+      ? t('Aim at a hollow to give back what you remember.')
+      : t('The door opens only to a whole memory. Shards still lost: {n}. Go back and find them.', { n: gate.missing() }), view.top + 92, '#bff6f6');
     ctx.globalAlpha = 1;
   }
   // Arrows at the ways out: onward at the far end, back at the start.
   // Once the way out is open its arrow stays, wherever the hero goes.
   if (objects.exitOpen) {
-    ctx.globalAlpha = Math.max(0, Math.min(1, (sinceFound - READ_SECONDS) / 0.5));
+    ctx.globalAlpha = Math.max(0, Math.min(1, (gate.openFor - GATE_ARROW) / 0.5));
     drawArrow(time, 1);
     ctx.globalAlpha = 1;
   }
@@ -180,8 +191,8 @@ function leaveLevel() {
 function returnToPreviousLevel() {
   startLevel(level.index - 1);
   objects.memoryFound = objects.revisit = true;
-  objects.openExit();
-  sinceFound = READ_SECONDS + 1; // the way out is already open
+  gate.openNow();
+  sinceFound = MESSAGE_SECONDS; // nothing to read out again
   const [, y, , h] = level.memory.rect;
   Object.assign(player, { x: level.width - 70, y: y + h + 8 - player.h, facing: -1 });
   for (const c of level.checkpoints) player.lit.set(c, -9); // already saved, no fanfare
@@ -222,6 +233,7 @@ function drawLevelName() {
   ctx.strokeText(number, left, line);
   ctx.fillStyle = '#bff6f6';
   ctx.fillText(number, left, line);
+  drawMedallion();
   drawFragments(line);
   if (titleTime === null || menu.paused) return; // never behind a menu
 
@@ -266,43 +278,36 @@ function drawFlight(f, t, toX, toY) {
     const out = t / 0.35;
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
-      dot(fromX + Math.cos(a) * 40 * out, fromY + Math.sin(a) * 40 * out, 3 * (1 - out), `rgba(234, 223, 255, ${1 - out})`);
+      dot(fromX + Math.cos(a) * 40 * out, fromY + Math.sin(a) * 40 * out, 3 * (1 - out), `rgba(255, 240, 200, ${1 - out})`);
     }
   }
   for (let i = 14; i > 0; i--) { // the trail
     const u = t - i * 0.022;
     if (u <= 0) continue;
     const [x, y] = at(u);
-    dot(x + Math.sin(i * 2.6 + t * 20) * 3, y + Math.cos(i * 1.9 + t * 17) * 3, 4.5 * (1 - i / 15), `rgba(206, 180, 255, ${0.6 * (1 - i / 15)})`);
+    dot(x + Math.sin(i * 2.6 + t * 20) * 3, y + Math.cos(i * 1.9 + t * 17) * 3, 4.5 * (1 - i / 15), `rgba(255, 210, 120, ${0.6 * (1 - i / 15)})`);
   }
   const [x, y] = at(t);
   const size = 1.7 - t; // large as it leaves, small as it arrives
-  dot(x, y, 16 * size, 'rgba(206, 180, 255, 0.28)');
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(t * 11);
-  ctx.scale(size, size);
-  ctx.fillStyle = '#eadfff';
-  ctx.strokeStyle = '#8f74c8';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, -11); ctx.lineTo(7, -1); ctx.lineTo(1, 11); ctx.lineTo(-7, 2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
+  drawDrop(ctx, x, y, 11 * size, clock, 0);
 }
 
 // Top right, level with the level's number: fragments found out of those there.
-function drawFragments(line) {
-  const { found, total } = objects.fragmentCount(level.index);
-  if (!total) return;
+// The orb slots, in the top right corner.
+function drawMedallion() {
   // On a phone the sound and pause buttons lie over that corner: stop short of them.
   const box = canvas.getBoundingClientRect(), bar = document.getElementById('toolbar').getBoundingClientRect();
   let right = view.width - 18;
   if (bar.bottom > box.top && bar.left < box.right && box.width) {
     right = Math.min(right, (bar.left - box.left - 10) * (view.width / box.width));
   }
+  drawOrbSlots(right, view.top + 66, clock); // level with the number and counter
+}
+
+// Under the level's number: fragments found out of those there.
+function drawFragments(line) {
+  const { found, total } = objects.fragmentCount(level.index);
+  if (!total) return;
   // The number goes up when the fragment gets there, not when it is touched.
   const flying = objects.flights.filter((f) => clock - f.at < FLIGHT_TIME);
   // Seconds since the latest arrival.
@@ -311,10 +316,10 @@ function drawFragments(line) {
   // A badge with the fragment's own shape, so it is clear there is something to
   // pick up: a large number found, the total smaller beside it until all are
   // found, and then both alike.
-  const k = menu.touch ? 1.1 : 0.9; // phones draw everything small
+  const k = menu.touch ? 0.85 : 0.72; // phones draw everything small
   const shown = found - flying.length;
   const complete = shown === total;
-  const accent = complete ? '255, 214, 130' : '184, 160, 255';
+  const accent = complete ? '255, 214, 130' : '196, 160, 100';
   const big = `700 ${Math.round(22 * k)}px "Segoe UI", Roboto, system-ui, sans-serif`;
   const small = complete ? big : `600 ${Math.round(16 * k)}px "Segoe UI", Roboto, system-ui, sans-serif`;
   const number = String(shown), rest = ' / ' + total;
@@ -325,7 +330,7 @@ function drawFragments(line) {
   const restWidth = ctx.measureText(rest).width;
   const height = Math.round(32 * k), gem = Math.round(14 * k);
   const width = Math.round(gem + numberWidth + restWidth + 32 * k);
-  const centre = Math.round(right - width / 2), middle = Math.round(line - 6);
+  const centre = Math.round(view.safeLeft + 18 + width / 2), middle = Math.round(line + 22);
   const swell = 1 + 0.35 * bump * bump; // it swells as a fragment arrives
   ctx.translate(centre, middle);
   ctx.scale(swell, swell);
@@ -342,22 +347,9 @@ function drawFragments(line) {
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  // The gem: two flat faces, with a slow glint.
-  const x = left + 12 * k + gem / 2, half = gem / 2, tall = 10 * k;
-  const face = (side, colour) => {
-    ctx.fillStyle = colour;
-    ctx.beginPath();
-    ctx.moveTo(x, -tall);
-    ctx.lineTo(x + side * half, 0);
-    ctx.lineTo(x, tall);
-    ctx.closePath();
-    ctx.fill();
-  };
-  face(-1, complete ? '#fff0c4' : '#efe8ff');
-  face(1, complete ? '#f0b95a' : '#a98cf0');
-  const glint = Math.max(0, Math.sin(clock * 2.4));
-  ctx.fillStyle = `rgba(255, 255, 255, ${glint})`;
-  ctx.fillRect(x - 3 * k, -4 * k, 2, 2);
+  // The same living drop as out in the level, small.
+  const x = left + 12 * k + gem / 2, half = gem / 2;
+  drawDrop(ctx, x, 0, half * 0.95, clock, 0, { plain: true });
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -381,24 +373,25 @@ function drawFragments(line) {
   const solid = messageFade(clock - objects.recalledAt);
   if (menu.paused || !(solid > 0)) return;
   ctx.globalAlpha = solid;
-  drawMemory(t(level.fragments.text), view.top + 76, '#eadfff'); // under the counter
+  drawMemory(t(level.fragments.text), view.top + 92, '#ffedc2'); // under the counter
   ctx.globalAlpha = 1;
 }
 
 // A remembered line on a dark band, broken in two or more where it is too wide.
 function drawMemory(text, top, colour) {
-  ctx.font = 'italic 22px Georgia, serif';
+  const size = menu.touch ? 18 : 16, line = size + 5; // phones draw everything small
+  ctx.font = `italic ${size}px Georgia, serif`;
   const lines = [''];
   for (const word of text.split(' ')) {
     const longer = (lines[lines.length - 1] + ' ' + word).trim();
-    if (ctx.measureText(longer).width > view.width - 40 && lines[lines.length - 1]) lines.push(word);
+    if (ctx.measureText(longer).width > view.width - 120 && lines[lines.length - 1]) lines.push(word);
     else lines[lines.length - 1] = longer;
   }
-  ctx.fillStyle = 'rgba(21, 23, 28, 0.85)';
-  ctx.fillRect(0, top, view.width, 52 + 28 * lines.length);
+  ctx.fillStyle = 'rgba(21, 23, 28, 0.8)';
+  ctx.fillRect(0, top, view.width, 14 + line * lines.length);
   ctx.fillStyle = colour;
   ctx.textAlign = 'center';
-  lines.forEach((line, i) => ctx.fillText(line, view.width / 2, top + 48 + 28 * i));
+  lines.forEach((words, i) => ctx.fillText(words, view.width / 2, top + 6 + size + line * i));
   ctx.textAlign = 'left';
 }
 
@@ -418,8 +411,8 @@ function drawGlow(x, y, radius) {
 }
 
 // This ring is the cursor while a throw is possible.
-function drawAimPoint(point) {
-  ctx.strokeStyle = ctx.fillStyle = '#d9fbff';
+function drawAimPoint(point, colour) {
+  ctx.strokeStyle = ctx.fillStyle = colour;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(point.x, point.y, 8, 0, Math.PI * 2);
@@ -437,7 +430,7 @@ function drawPlayer() {
 
 function drawOrb() {
   const held = orb.state === 'held';
-  if (held && player.dead) return;
+  if ((held && player.dead) || orb.state === 'broken') return;
   const x = held ? player.x + player.w / 2 + player.facing * 24 * art.heroScale : orb.x;
   const y = held ? player.y + player.h - 13 * art.heroScale : orb.y;
 
@@ -450,16 +443,21 @@ function drawOrb() {
     ctx.stroke();
   }
   art.orb(ctx, x, y, held ? 6 : orb.r, clock);
+  if (held && slotAim) drawDrop(ctx, x, y - 19, 7, clock, 0); // ready to be given back
 }
+
+let slotAim = null; // the door's hollow being aimed at, if any
 
 function drawAim() {
   const aim = !menu.paused && input.aiming && orb.state === 'held' && !player.dead ? orb.preview() : null;
+  slotAim = aim && aim.slot !== undefined ? aim.slot : null;
   // The ring replaces the system cursor; without a path the normal one is back.
   canvas.style.cursor = aim ? 'none' : menu.paused ? 'default' : 'crosshair';
   if (aim) {
-    ctx.fillStyle = 'rgba(217, 251, 255, 0.7)';
+    // Gold when it is a fragment that will fly.
+    ctx.fillStyle = slotAim === null ? 'rgba(217, 251, 255, 0.7)' : 'rgba(255, 214, 130, 0.95)';
     for (const p of aim.points) ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
-    drawAimPoint(aim.point);
+    drawAimPoint(aim.point, slotAim === null ? '#d9fbff' : '#ffd97a');
   }
 }
 
@@ -469,23 +467,50 @@ function startLevel(index) {
   rise = 0;
   art.load();
   objects.load();
+  gate.load();
   if (index > 0) objects.openEntrance();
   debris.pieces = [];
   debris.motes = [];
+  debris.orbBurst = null;
   sinceFound = 0;
   titleTime = null;
   input.clear();
   player.reset();
-  unlocked = Math.max(unlocked, index);
   try {
     localStorage.setItem(SAVE_KEY, index);
-    localStorage.setItem(UNLOCK_KEY, unlocked);
   } catch {}
 }
 
-try { unlocked = Math.min(Number(localStorage.getItem(UNLOCK_KEY)) || 0, LEVELS.length - 1); } catch {}
-unlocked = Math.max(unlocked, savedLevel());
-startLevel(savedLevel());
+// For the test reset: the doors from this level on are shut again and their
+// memories forgotten. A hero who is now too far is brought back.
+function lockAfter(index) {
+  objects.closeDoors(index);
+  objects.forgetEndings(index);
+  unlocked = objects.furthest();
+  const back = Math.min(index, unlocked);
+  if (level.index >= back) startLevel(back);
+}
+
+// Games saved before doors: a level passed stays passed only if all of its
+// fragments, and those of every level before it, were found.
+function adoptOldSave() {
+  try {
+    if (localStorage.getItem(DOOR_KEY) !== null) return;
+    const passed = Math.min(LEVELS.length - 1, Math.max(Number(localStorage.getItem(UNLOCK_KEY)) || 0, savedLevel()));
+    objects.closeDoors(0);
+    let whole = true;
+    for (let i = 0; i < passed; i++) {
+      objects.keepEnding(i); // the endings already read stay in Memories
+      const { found, total } = objects.fragmentCount(i);
+      whole = whole && found === total;
+      if (whole) objects.keepDoor(i);
+    }
+  } catch {}
+}
+
+adoptOldSave();
+unlocked = objects.furthest();
+startLevel(Math.min(savedLevel(), unlocked));
 menu.refresh();
 canvas.focus();
 requestAnimationFrame(frame);

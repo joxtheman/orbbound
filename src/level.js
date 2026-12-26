@@ -72,7 +72,6 @@ const LEVEL_1 = {
   },
   checkpoints: [
     { x: 2050, y: 440 }, // at the foot of the tower
-    { x: 2430, y: 440 }, // before the pits
     { x: 3990, y: 440 }, // before the final puzzle
   ],
   signs: [
@@ -200,15 +199,15 @@ const LEVEL_3 = {
   hidden: [],
   // A struck chime holds its bridge up for `time` seconds.
   chimes: [
-    { x: 820, y: 290, time: 6, bridge: [600, 440, 440, 14] },
-    { x: 2440, y: 250, time: 7, bridge: [2220, 440, 440, 14] },
-    { x: 4720, y: 260, time: 3.2, bridge: [4500, 440, 440, 14] },
+    { x: 820, y: 290, time: 4, bridge: [600, 440, 440, 14] },
+    { x: 2440, y: 250, time: 4, bridge: [2220, 440, 440, 14] },
+    { x: 4720, y: 260, time: 2.7, bridge: [4500, 440, 440, 14] },
   ],
   moths: [
     // `top` makes a swarm: a cloud from that height down to the floor.
     { x: 1600, top: 340, floor: 440, range: [1520, 1680] },
     { x: 2440, top: 250, floor: 440, range: [2320, 2560] },
-    { x: 4120, top: 250, floor: 440, range: [4040, 4200] },
+    { x: 4120, top: 250, floor: 440, range: [4040, 4228] }, // right up to the door
   ],
   memory: {
     rect: [5400, 268, 20, 24],
@@ -216,7 +215,6 @@ const LEVEL_3 = {
   },
   checkpoints: [
     { x: 2050, y: 440 }, // before the moth on the bridge
-    { x: 3500, y: 440 }, // before the door
     { x: 4465, y: 440 }, // before the last crossing
   ],
   signs: [
@@ -301,7 +299,8 @@ const LEVEL_4 = {
   ],
 };
 
-// Fragments are never left near a level's ending shard.
+// Fragments are never left near a level's door. `memory.rect` marks the ledge
+// the door stands on; its text is read once the door has opened.
 // The optional climbs in Levels 2 to 4: the same walled shaft as Level 1's,
 // 410 px wide from x, each with its own twist. `mirror` swaps left and right.
 function towerAt(x, mirror = false) {
@@ -333,11 +332,11 @@ LEVEL_2.fragments = {
 const tower3 = towerAt(3090);
 LEVEL_3.solids.push(...tower3.walls, tower3.first, tower3.second, tower3.top);
 LEVEL_3.hidden.push(tower3.steps[1]);
-LEVEL_3.chimes.push({ x: 3450, y: 60, time: 8, bridge: tower3.steps[0] });
+LEVEL_3.chimes.push({ x: 3450, y: 60, time: 4, bridge: tower3.steps[0], step: true });
 LEVEL_3.climb = tower3.climb;
 LEVEL_3.checkpoints.push({ x: 3110, y: 440 }); // at the foot of the tower
 LEVEL_3.fragments = {
-  spots: [[230, 200], tower3.spot, [1900, 190]], // the last by the first swarm
+  spots: [[3900, 60], tower3.spot, [1900, 190]], // high above the perch, up the tower, by the first swarm
   text: 'She tied the last chime too high on purpose, and laughed while you jumped.',
 };
 
@@ -356,6 +355,20 @@ LEVEL_4.fragments = {
 };
 
 const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4];
+
+// Checkpoints stand well apart, a screen or so at the least, and are kept in the
+// order they are met: the last one greets a hero who walks back into a level.
+for (const data of LEVELS) data.checkpoints.sort((a, b) => a.x - b.x);
+
+// Room at every far end for the great door (see gate.js): the last ledge runs
+// on and the right wall moves out.
+const GATE_ROOM = 120;
+for (const data of LEVELS) {
+  const end = data.width;
+  data.width += GATE_ROOM;
+  data.solids = data.solids.map(([x, y, w, h]) =>
+    x === end ? [x + GATE_ROOM, y, w, h] : x + w === end ? [x, y, w + GATE_ROOM, h] : [x, y, w, h]);
+}
 
 // The level being played. loadLevel fills it with a fresh copy.
 const level = {};

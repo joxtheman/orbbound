@@ -1,4 +1,5 @@
-// The orb is 'held', 'flying', 'resting' or 'returning'.
+// The orb is 'held', 'flying', 'resting' or 'returning', and 'broken' while a
+// hero who had thrown it lies dead.
 // x and y are its centre. It is small in flight and grows when it settles.
 const ORB_FLY_RADIUS = 8;   // must stay under half the player's width, so it never starts inside a wall
 const ORB_REST_RADIUS = 16; // big enough to stand on
@@ -52,18 +53,18 @@ const orb = {
     if (player.dead) return; // the orb waits where it is until the hero is back
 
     if (this.state === 'held') {
-      const aim = throwPressed && this.aim();
-      if (aim) {
+      // Aimed at a hollow of the door, a fragment flies and the orb stays.
+      const slot = throwPressed && gate.aim();
+      const aim = throwPressed && !slot && this.aim();
+      if (slot) gate.throwFragment(slot);
+      else if (aim) {
         player.facing = Math.sign(aim.velocity.vx) || player.facing;
         // The point to stop at is fixed at the moment of the throw.
         Object.assign(this, this.origin(), aim.velocity, { state: 'flying', goal: aim.point });
       }
       return;
     }
-    if (recallPressed) {
-      this.state = 'returning';
-      this.r = ORB_FLY_RADIUS;
-    }
+    if (recallPressed) this.recall();
 
     if (this.state === 'flying') {
       const { hit, atRest } = flyStep(this, dt);
@@ -80,6 +81,11 @@ const orb = {
       this.x += ((to.x - this.x) / dist) * travel;
       this.y += ((to.y - this.y) / dist) * travel;
     }
+  },
+
+  recall() {
+    this.state = 'returning';
+    this.r = ORB_FLY_RADIUS;
   },
 
   settle() {
@@ -101,9 +107,9 @@ const orb = {
 
   // The aim point and the dots leading to it, or null when a throw isn't possible.
   preview() {
-    const aim = this.aim();
+    const aim = gate.aim() || this.aim();
     if (!aim) return null;
-    const { point, velocity } = aim;
+    const { point, velocity, slot } = aim;
     const ghost = { r: ORB_FLY_RADIUS, ...this.origin(), ...velocity };
     const points = [];
     for (let i = 1; i <= 480; i++) {
@@ -111,7 +117,7 @@ const orb = {
       if (hit || atPoint(ghost, point)) break;
       if (i % 6 === 0) points.push({ x: ghost.x, y: ghost.y });
     }
-    return { point, points };
+    return { point, points, slot };
   },
 };
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Orbbound prototype</title>
-  <link rel="stylesheet" href="style.css?v=74">
+  <link rel="stylesheet" href="style.css?v=113">
 </head>
 <body>
   <main>
@@ -58,6 +58,7 @@
         </div>
         <button id="chapter-next" type="button" aria-label="Next chapter">›</button>
       </div>
+      <p class="door-note"><span class="doorway" aria-hidden="true"></span><span>Open a level's door to unlock the next one.</span></p>
       <div id="levels"></div>
       <div id="test-reset" hidden></div>
       <button id="levels-back" type="button">Back</button>
@@ -112,18 +113,20 @@
 
   <!-- Plain scripts (no modules) so the file also opens by double-click. Order matters.
        Raise ?v= (here and on style.css) when releasing, so phones do not mix old and new files. -->
-  <script src="src/config.js?v=74"></script>
-  <script src="src/input.js?v=74"></script>
-  <script src="src/lang.js?v=74"></script>
-  <script src="src/level.js?v=74"></script>
-  <script src="src/player.js?v=74"></script>
-  <script src="src/debris.js?v=74"></script>
-  <script src="src/orb.js?v=74"></script>
-  <script src="src/objects.js?v=74"></script>
-  <script src="src/enemies.js?v=74"></script>
-  <script src="src/art.js?v=74"></script>
-  <script src="src/sound.js?v=74"></script>
-  <script src="src/menu.js?v=74"></script>
-  <script src="src/main.js?v=74"></script>
+  <script src="src/config.js?v=113"></script>
+  <script src="src/input.js?v=113"></script>
+  <script src="src/lang.js?v=113"></script>
+  <script src="src/level.js?v=113"></script>
+  <script src="src/player.js?v=113"></script>
+  <script src="src/debris.js?v=113"></script>
+  <script src="src/orb.js?v=113"></script>
+  <script src="src/objects.js?v=113"></script>
+  <script src="src/gate.js?v=113"></script>
+  <script src="src/enemies.js?v=113"></script>
+  <script src="src/art.js?v=113"></script>
+  <script src="src/sound.js?v=113"></script>
+  <script src="src/menu.js?v=113"></script>
+  <script src="src/hud.js?v=113"></script>
+  <script src="src/main.js?v=113"></script>
 </body>
 </html>

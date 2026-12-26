@@ -42,6 +42,12 @@ const player = {
   // one closest to where they fell, out of the level start and lit shrines.
   die() {
     this.dead = 1.3;
+    // An orb that is out in the world breaks along with its hero.
+    if (orb.state !== 'held') {
+      debris.breakOrb(orb.x, orb.y);
+      orb.state = 'broken'; // no light, no weight, until the hero is back
+      sound.play('orbBreak');
+    }
     const start = { x: level.spawn.x, y: level.spawn.y + 40 };
     const distance = (c) => Math.abs(c.x - this.x);
     this.checkpoint = [start, ...this.lit.keys()]
